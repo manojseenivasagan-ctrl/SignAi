@@ -16,7 +16,7 @@ import { BrandLogo } from '../common/BrandLogo';
 import { ConfirmModal } from '../common/ConfirmModal';
 
 export function Navbar() {
-  const { isAuthenticated, isDemoMode, user, logout, enterDemoMode } = useAuth();
+  const { isAuthenticated, user, logout, enterDemoMode } = useAuth();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -76,25 +76,16 @@ export function Navbar() {
               <BrandLogo />
             </Link>
 
-            <div className="d-flex align-items-center gap-2">
-              {isDemoMode && !isAuthenticated && (
-                <span className="sb-pill-badge d-none d-sm-inline-flex">
-                  <Sparkles size={14} aria-hidden="true" />
-                  Demo Mode
-                </span>
-              )}
-
-              <button
-                type="button"
-                className="btn btn-outline-primary d-lg-none"
-                style={{ minHeight: '44px', minWidth: '44px' }}
-                onClick={() => setMenuOpen((prev) => !prev)}
-                aria-expanded={menuOpen}
-                aria-label="Toggle navigation menu"
-              >
-                {menuOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
-              </button>
-            </div>
+            <button
+              type="button"
+              className="btn btn-outline-primary d-lg-none"
+              style={{ minHeight: '44px', minWidth: '44px' }}
+              onClick={() => setMenuOpen((prev) => !prev)}
+              aria-expanded={menuOpen}
+              aria-label="Toggle navigation menu"
+            >
+              {menuOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
+            </button>
 
             <div className="d-none d-lg-flex align-items-center gap-2">
               <NavLink

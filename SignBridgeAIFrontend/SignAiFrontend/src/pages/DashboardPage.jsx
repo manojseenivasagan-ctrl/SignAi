@@ -89,7 +89,7 @@ export function DashboardPage() {
 
   return (
     <div className="d-flex flex-column gap-4">
-      {/* Welcome Banner */}
+      {/* Welcome / Profile Card */}
       <section className="sb-hero-panel p-4 p-md-5" aria-labelledby="dashboard-welcome">
         <div className="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
           <div>
@@ -102,12 +102,13 @@ export function DashboardPage() {
             {isAuthenticated ? (
               <p className="text-muted mb-0">
                 <strong>{user?.email}</strong> · Profile: <strong>{user?.userType}</strong> ·
-                Preferred language: <strong>{user?.preferredLanguage}</strong> · Voice output:{' '}
+                Preferred language: <strong>{user?.preferredLanguage}</strong> · Voice:{' '}
                 <strong>{preferences.voiceOutputLanguage}</strong>
               </p>
             ) : (
               <p className="text-muted mb-0">
-                Create an account or log in to view your profile and saved conversations, or try the live demo right away.
+                Create an account or log in to save your profile and conversation history, or start
+                with Try Demo immediately.
               </p>
             )}
           </div>
@@ -150,32 +151,33 @@ export function DashboardPage() {
         </div>
       </section>
 
-      <AccessibilityToolbar />
+      <div className="d-flex justify-content-end">
+        <AccessibilityToolbar compact />
+      </div>
 
-      {/* Communication Mode Cards */}
+      {/* Mode Launch Cards (Matching public/2.png and public/3.png) */}
       <section aria-labelledby="modes-heading">
         <h2 id="modes-heading" className="h4 fw-bold mb-3">
-          Choose a communication mode
+          Choose how you want to communicate
         </h2>
         <div className="row g-4">
           <div className="col-md-6">
-            <div className="sb-card sb-card-interactive p-4 h-100 d-flex flex-column">
-              <div className="d-flex align-items-center gap-3 mb-3">
-                <div className="sb-brand-badge" style={{ width: '3rem', height: '3rem' }}>
-                  <Camera size={22} aria-hidden="true" />
-                </div>
-                <div>
-                  <h3 className="h5 fw-bold mb-0">Sign to Speech</h3>
-                  <span className="small text-muted">Camera + ISL Signs → Text &amp; Voice</span>
-                </div>
+            <div className="sb-card sb-card-interactive p-4 h-100 d-flex flex-column gap-3">
+              <div>
+                <span className="sb-mode-pill mb-2">
+                  <span className="sb-mode-pill-icon">
+                    <Camera size={18} aria-hidden="true" />
+                  </span>
+                  Sign to Speech
+                </span>
+                <p className="text-muted mb-0">
+                  Show Indian Sign Language on camera, confirm or edit text, and play spoken voice
+                  aloud.
+                </p>
               </div>
-              <p className="text-muted flex-grow-1">
-                Use your camera to perform supported Indian Sign Language signs, review or edit
-                the recognized text, and play natural speech aloud.
-              </p>
               <button
                 type="button"
-                className="btn btn-primary sb-btn w-100"
+                className="btn btn-primary sb-btn w-100 mt-auto"
                 onClick={() => startConversation('sign-to-speech')}
               >
                 Open Sign to Speech
@@ -185,23 +187,22 @@ export function DashboardPage() {
           </div>
 
           <div className="col-md-6">
-            <div className="sb-card sb-card-interactive p-4 h-100 d-flex flex-column">
-              <div className="d-flex align-items-center gap-3 mb-3">
-                <div className="sb-brand-badge" style={{ width: '3rem', height: '3rem' }}>
-                  <Mic size={22} aria-hidden="true" />
-                </div>
-                <div>
-                  <h3 className="h5 fw-bold mb-0">Speech to Sign</h3>
-                  <span className="small text-muted">Microphone or Text → ISL Sign Avatar</span>
-                </div>
+            <div className="sb-card sb-card-interactive p-4 h-100 d-flex flex-column gap-3">
+              <div>
+                <span className="sb-mode-pill mb-2">
+                  <span className="sb-mode-pill-icon">
+                    <Mic size={18} aria-hidden="true" />
+                  </span>
+                  Speech to Sign
+                </span>
+                <p className="text-muted mb-0">
+                  Speak into your microphone or type a phrase in English or Tamil to play the ISL
+                  sign avatar.
+                </p>
               </div>
-              <p className="text-muted flex-grow-1">
-                Speak into your microphone (or type manually if preferred) in English or Tamil and
-                display animated ISL sign sequences for clear visual understanding.
-              </p>
               <button
                 type="button"
-                className="btn btn-outline-primary sb-btn w-100"
+                className="btn btn-outline-primary sb-btn w-100 mt-auto"
                 onClick={() => startConversation('speech-to-sign')}
               >
                 Open Speech to Sign
@@ -246,13 +247,14 @@ export function DashboardPage() {
         {!isAuthenticated ? (
           <div className="p-4 rounded-4 text-center" style={{ backgroundColor: 'var(--sb-surface-muted)' }}>
             <Sparkles size={24} className="text-primary mb-2" aria-hidden="true" />
-            <p className="fw-semibold mb-1">You are exploring in Try Demo mode</p>
+            <p className="fw-semibold mb-1">Sign in to save conversation history</p>
             <p className="small text-muted mb-3">
-              Conversation history is saved only when you sign in to an account.
+              You can use Sign-to-Speech and Speech-to-Sign freely right now, or create an account
+              to store text transcripts.
             </p>
             <div className="d-flex justify-content-center gap-2 flex-wrap">
               <Link to="/signup" className="btn btn-primary btn-sm sb-btn px-3">
-                Sign Up to Save History
+                Create Account
               </Link>
               <Link to="/login" className="btn btn-outline-primary btn-sm sb-btn px-3">
                 Login

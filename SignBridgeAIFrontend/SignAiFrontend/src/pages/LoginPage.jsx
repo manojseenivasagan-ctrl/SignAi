@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { LogIn, Sparkles } from 'lucide-react';
+import { ArrowRight, Sparkles } from 'lucide-react';
 import { AlertBanner } from '../components/common/AlertBanner';
+import { BrandLogo } from '../components/common/BrandLogo';
 import { FormField } from '../components/common/FormField';
 import { PasswordInput } from '../components/common/PasswordInput';
 import { useAuth } from '../context/authContextInstance';
@@ -62,14 +63,13 @@ export function LoginPage() {
     <div className="row justify-content-center py-2">
       <div className="col-md-8 col-lg-6 col-xl-5">
         <div className="sb-card p-4 p-md-5">
-          <div className="mb-4">
-            <span className="sb-pill-badge mb-2">
-              <LogIn size={15} aria-hidden="true" />
-              Welcome Back
-            </span>
-            <h1 className="h3 fw-bold mb-1">Log in to SignBridge AI</h1>
-            <p className="text-muted mb-0">
-              Access your saved preferences and conversation history.
+          <div className="text-center mb-4">
+            <div className="mb-2">
+              <BrandLogo />
+            </div>
+            <h1 className="h3 fw-bold mb-1">Welcome Back</h1>
+            <p className="text-muted small mb-0">
+              Sign in to access your profile, preferences, and conversation history.
             </p>
           </div>
 
@@ -108,7 +108,7 @@ export function LoginPage() {
                   checked={form.rememberMe}
                   onChange={handleChange('rememberMe')}
                 />
-                <label htmlFor="login-remember" className="form-check-label">
+                <label htmlFor="login-remember" className="form-check-label small">
                   Remember me (30 days)
                 </label>
               </div>
@@ -118,7 +118,8 @@ export function LoginPage() {
             </div>
 
             <button type="submit" className="btn btn-primary sb-btn w-100 mb-3" disabled={submitting}>
-              {submitting ? 'Signing In...' : 'Login'}
+              {submitting ? 'Signing In...' : 'Log In'}
+              {!submitting && <ArrowRight size={18} aria-hidden="true" />}
             </button>
           </form>
 
@@ -128,10 +129,10 @@ export function LoginPage() {
             onClick={handleTryDemo}
           >
             <Sparkles size={18} aria-hidden="true" />
-            Try Demo Without Account
+            Try Demo Without Login
           </button>
 
-          <p className="text-center text-muted mb-0">
+          <p className="text-center text-muted small mb-0">
             New to SignBridge AI?{' '}
             <Link to="/signup" className="fw-semibold">
               Create an account

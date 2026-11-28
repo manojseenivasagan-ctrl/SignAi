@@ -1,6 +1,7 @@
 /**
- * Clearly scoped MVP Indian Sign Language (ISL) vocabulary for Sign-to-Speech
- * and Speech-to-Sign demonstrations in English and Tamil.
+ * Scoped MVP Indian Sign Language (ISL) vocabulary for Sign-to-Speech
+ * and Speech-to-Sign demonstrations in English and Tamil, including
+ * everyday and healthcare scenarios.
  */
 export const MVP_ISL_SIGNS = [
   {
@@ -11,6 +12,33 @@ export const MVP_ISL_SIGNS = [
     gestureHint: 'Open palm raised near forehead/shoulder in a friendly wave.',
     handPose: 'wave',
     keywords: ['hello', 'hi', 'hey', 'vanakkam', 'வணக்கம்', 'namaste'],
+  },
+  {
+    id: 'medical_help',
+    gloss: 'MEDICAL_HELP',
+    english: 'I need medical help.',
+    tamil: 'எனக்கு மருத்துவ உதவி வேண்டும்.',
+    gestureHint: 'Tap wrist with two fingers (medical) then lift fist on open palm (help).',
+    handPose: 'lift_support',
+    keywords: ['medical help', 'doctor', 'hospital', 'emergency', 'மருத்துவ உதவி'],
+  },
+  {
+    id: 'medicine',
+    gloss: 'MEDICINE',
+    english: 'Can I get this medicine?',
+    tamil: 'இந்த மருந்து கிடைக்குமா?',
+    gestureHint: 'Middle finger circles gently against open palm (medicine) with questioning brow.',
+    handPose: 'chest_circle',
+    keywords: ['medicine', 'tablet', 'pharmacy', 'drug', 'மருந்து'],
+  },
+  {
+    id: 'headache',
+    gloss: 'HEADACHE',
+    english: 'I have a headache.',
+    tamil: 'எனக்கு தலைவலி உள்ளது.',
+    gestureHint: 'Tap forehead gently with curved fingers indicating pain.',
+    handPose: 'water_chin',
+    keywords: ['headache', 'head pain', 'pain', 'தலைவலி'],
   },
   {
     id: 'thank_you',
@@ -75,24 +103,6 @@ export const MVP_ISL_SIGNS = [
     handPose: 'chest_circle',
     keywords: ['sorry', 'apologies', 'excuse me', 'mannikkavum', 'மன்னிக்கவும்'],
   },
-  {
-    id: 'good_morning',
-    gloss: 'GOOD_MORNING',
-    english: 'Good morning',
-    tamil: 'காலை வணக்கம்',
-    gestureHint: 'Chin-to-forward sign followed by rising arm arc.',
-    handPose: 'sunrise_arc',
-    keywords: ['good morning', 'morning', 'kaalai vanakkam', 'காலை வணக்கம்'],
-  },
-  {
-    id: 'how_are_you',
-    gloss: 'HOW_ARE_YOU',
-    english: 'How are you?',
-    tamil: 'எப்படி இருக்கிறீர்கள்?',
-    gestureHint: 'Curved palms rotate outward then point gently forward.',
-    handPose: 'open_point',
-    keywords: ['how are you', 'eppadi', 'எப்படி இருக்கிறீர்கள்'],
-  },
 ];
 
 export function getSignPhraseForLanguage(sign, languageName = 'English') {
@@ -112,7 +122,6 @@ export function mapTextToIslSequence(inputText) {
     return { matchedSigns: [], recognized: false };
   }
 
-  // Exact or multi-word phrase matches first
   const matched = [];
   const usedIds = new Set();
 

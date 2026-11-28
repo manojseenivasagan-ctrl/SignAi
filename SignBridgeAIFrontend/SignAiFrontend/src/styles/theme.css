@@ -1,27 +1,27 @@
 :root {
-  --sb-primary: #4f46e5;
-  --sb-primary-dark: #3730a3;
-  --sb-primary-light: #eef2ff;
+  --sb-primary: #6d28d9;
+  --sb-primary-dark: #4c1d95;
+  --sb-primary-light: #f3efff;
   --sb-accent: #7c3aed;
-  --sb-bg: #f8f7ff;
+  --sb-bg: #f7f4ff;
   --sb-surface: #ffffff;
-  --sb-surface-muted: #f3f1ff;
-  --sb-border: #e0ddf7;
-  --sb-text: #1e1b4b;
-  --sb-text-muted: #4c4875;
+  --sb-surface-muted: #f4f0ff;
+  --sb-border: #e4dcff;
+  --sb-text: #24115c;
+  --sb-text-muted: #584c7a;
   --sb-success: #0f766e;
   --sb-warning: #b45309;
   --sb-danger: #be123c;
-  --sb-shadow-sm: 0 4px 16px rgba(79, 70, 229, 0.07);
-  --sb-shadow-md: 0 12px 32px rgba(55, 48, 163, 0.12);
-  --sb-radius-lg: 1.25rem;
-  --sb-radius-md: 0.9rem;
+  --sb-shadow-sm: 0 4px 20px rgba(76, 29, 149, 0.06);
+  --sb-shadow-md: 0 16px 40px rgba(76, 29, 149, 0.11);
+  --sb-radius-lg: 1.5rem;
+  --sb-radius-md: 0.95rem;
   --sb-font-scale: 1;
 
-  --bs-primary: #4f46e5;
-  --bs-primary-rgb: 79, 70, 229;
-  --bs-link-color: #4338ca;
-  --bs-link-hover-color: #3730a3;
+  --bs-primary: #6d28d9;
+  --bs-primary-rgb: 109, 40, 217;
+  --bs-link-color: #5b21b6;
+  --bs-link-hover-color: #4c1d95;
   --bs-body-font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --bs-body-color: var(--sb-text);
   --bs-body-bg: var(--sb-bg);
@@ -34,7 +34,7 @@ html {
 
 body {
   margin: 0;
-  background-color: var(--sb-bg);
+  background: radial-gradient(circle at top right, #ece4ff 0%, #f8f6ff 42%, #ffffff 100%);
   color: var(--sb-text);
   font-family: var(--bs-body-font-family);
   line-height: 1.6;
@@ -48,6 +48,10 @@ h1, h2, h3, h4, h5, .sb-heading {
 }
 
 /* High-Contrast Accessibility Theme */
+html[data-high-contrast='true'] body {
+  background: #ffffff;
+}
+
 html[data-high-contrast='true'] {
   --sb-primary: #1d1b84;
   --sb-primary-dark: #000000;
@@ -96,8 +100,8 @@ html[data-high-contrast='true'] .btn {
 
 /* Shared Surface & Card Components */
 .sb-navbar {
-  background: rgba(255, 255, 255, 0.94);
-  backdrop-filter: blur(12px);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--sb-border);
 }
 
@@ -131,10 +135,104 @@ html[data-high-contrast='true'] .btn {
 }
 
 .sb-hero-panel {
-  background: linear-gradient(145deg, #ffffff 0%, #eef2ff 55%, #f5f3ff 100%);
+  background: linear-gradient(135deg, #ffffff 0%, #f5f0ff 55%, #ede5ff 100%);
   border: 1px solid var(--sb-border);
-  border-radius: 1.5rem;
+  border-radius: 1.75rem;
   box-shadow: var(--sb-shadow-md);
+}
+
+.sb-mode-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.35rem 1.15rem 0.35rem 0.45rem;
+  border-radius: 999px;
+  border: 1.5px solid #d5c7ff;
+  background: #f6f2ff;
+  font-weight: 700;
+  color: var(--sb-text);
+}
+
+.sb-mode-pill-icon {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--sb-primary) 0%, var(--sb-accent) 100%);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sb-showcase-img {
+  width: 100%;
+  height: auto;
+  border-radius: 1.25rem;
+  object-fit: cover;
+  border: 1px solid var(--sb-border);
+}
+
+/* Selectable Profile Cards (Onboarding / Signup) */
+.sb-choice-card {
+  border: 2px solid var(--sb-border);
+  border-radius: 1.15rem;
+  background: #ffffff;
+  padding: 1.1rem 0.9rem;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+  position: relative;
+  text-align: center;
+  width: 100%;
+}
+
+.sb-choice-card:hover {
+  border-color: var(--sb-accent);
+  background: #faf7ff;
+}
+
+.sb-choice-card.active {
+  border-color: var(--sb-primary);
+  background: #f5f0ff;
+  box-shadow: 0 6px 20px rgba(109, 40, 217, 0.12);
+}
+
+/* 3-Step Onboarding Stepper */
+.sb-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.sb-step-circle {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.875rem;
+  border: 2px solid var(--sb-border);
+  background: #ffffff;
+  color: var(--sb-text-muted);
+}
+
+.sb-step-circle.active,
+.sb-step-circle.done {
+  background: linear-gradient(135deg, var(--sb-primary) 0%, var(--sb-accent) 100%);
+  border-color: var(--sb-primary);
+  color: #ffffff;
+}
+
+.sb-step-line {
+  flex: 1;
+  height: 2px;
+  background: var(--sb-border);
+}
+
+.sb-step-line.done {
+  background: var(--sb-primary);
 }
 
 /* Touch-friendly Accessible Buttons & Form Controls */
@@ -146,7 +244,7 @@ html[data-high-contrast='true'] .btn {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  padding: 0.65rem 1.25rem;
+  padding: 0.65rem 1.35rem;
 }
 
 .btn-primary {
@@ -180,14 +278,14 @@ html[data-high-contrast='true'] .btn {
 
 .sb-input:focus {
   border-color: var(--sb-primary);
-  box-shadow: 0 0 0 0.22rem rgba(79, 70, 229, 0.18);
+  box-shadow: 0 0 0 0.22rem rgba(109, 40, 217, 0.18);
 }
 
 .sb-pill-badge {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  padding: 0.4rem 0.85rem;
+  padding: 0.38rem 0.9rem;
   border-radius: 999px;
   font-size: 0.85rem;
   font-weight: 600;
@@ -228,13 +326,33 @@ html[data-high-contrast='true'] .btn {
 
 /* Camera & Sign Avatar Stage */
 .sb-camera-stage {
-  background: #141229;
-  border-radius: 1.15rem;
-  min-height: 260px;
+  background: #1b1336;
+  border-radius: 1.25rem;
+  min-height: 270px;
   position: relative;
   overflow: hidden;
   border: 2px solid var(--sb-border);
 }
+
+.sb-camera-reticle {
+  position: absolute;
+  inset: 14px;
+  pointer-events: none;
+  border-radius: 0.75rem;
+}
+
+.sb-reticle-corner {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border-color: rgba(255, 255, 255, 0.85);
+  border-style: solid;
+}
+
+.sb-reticle-tl { top: 0; left: 0; border-width: 3px 0 0 3px; border-top-left-radius: 8px; }
+.sb-reticle-tr { top: 0; right: 0; border-width: 3px 3px 0 0; border-top-right-radius: 8px; }
+.sb-reticle-bl { bottom: 0; left: 0; border-width: 0 0 3px 3px; border-bottom-left-radius: 8px; }
+.sb-reticle-br { bottom: 0; right: 0; border-width: 0 3px 3px 0; border-bottom-right-radius: 8px; }
 
 .sb-camera-video {
   width: 100%;
@@ -245,10 +363,10 @@ html[data-high-contrast='true'] .btn {
 }
 
 .sb-avatar-stage {
-  background: linear-gradient(180deg, #eef2ff 0%, #f5f3ff 100%);
+  background: linear-gradient(180deg, #f5f0ff 0%, #ede6ff 100%);
   border: 2px solid var(--sb-border);
-  border-radius: 1.15rem;
-  min-height: 260px;
+  border-radius: 1.25rem;
+  min-height: 270px;
 }
 
 @keyframes sbWaveArm {
@@ -276,11 +394,10 @@ html[data-high-contrast='true'] .btn {
   animation: sbPulseRing 1.6s ease-in-out infinite;
 }
 
-/* Responsive Mobile Tweaks */
 @media (max-width: 576px) {
   .sb-card,
   .sb-hero-panel {
-    border-radius: 1rem;
+    border-radius: 1.1rem;
   }
 
   .sb-camera-stage,

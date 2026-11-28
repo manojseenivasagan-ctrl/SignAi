@@ -1,3 +1,4 @@
+import { APP_INFO } from '../../constants/appInfo';
 import { Navbar } from './Navbar';
 
 export function AppLayout({ children }) {
@@ -15,7 +16,9 @@ export function AppLayout({ children }) {
 
       <footer className="border-top py-3 bg-white">
         <div className="container d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 small text-muted">
-          <span>SignBridge AI — Accessible two-way communication prototype</span>
+          <span>
+            {APP_INFO.name} <strong>v{APP_INFO.version}</strong> — Accessible two-way communication
+          </span>
           <span>Privacy-first: camera &amp; microphone media stay on your device by default</span>
         </div>
       </footer>

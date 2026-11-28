@@ -358,6 +358,12 @@ export function ConversationPage() {
               </h2>
 
               <div className="sb-camera-stage d-flex align-items-center justify-content-center mb-3">
+                <div className="sb-camera-reticle" aria-hidden="true">
+                  <span className="sb-reticle-corner sb-reticle-tl" />
+                  <span className="sb-reticle-corner sb-reticle-tr" />
+                  <span className="sb-reticle-corner sb-reticle-bl" />
+                  <span className="sb-reticle-corner sb-reticle-br" />
+                </div>
                 <video
                   ref={videoRef}
                   autoPlay

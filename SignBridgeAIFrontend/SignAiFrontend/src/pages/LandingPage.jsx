@@ -1,60 +1,64 @@
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  Accessibility,
   ArrowRight,
   Camera,
   Captions,
-  Hand,
+  CheckCircle2,
+  HeartPulse,
   Mic,
   ShieldCheck,
   Sparkles,
-  Volume2,
 } from 'lucide-react';
 import { AccessibilityToolbar } from '../components/accessibility/AccessibilityToolbar';
+import { BrandLogo } from '../components/common/BrandLogo';
 import { useAuth } from '../context/authContextInstance';
 
 export function LandingPage() {
   const { isAuthenticated, enterDemoMode } = useAuth();
   const navigate = useNavigate();
 
-  const handleTryDemo = () => {
+  const handleTryDemo = (mode = 'sign-to-speech') => {
     enterDemoMode();
-    navigate('/conversation');
+    navigate(`/conversation?mode=${mode}`);
   };
 
   return (
-    <div className="d-flex flex-column gap-4 pb-3">
-      <div className="d-flex justify-content-end">
+    <div className="d-flex flex-column gap-5 pb-4">
+      {/* Subtle Top Accessibility Bar */}
+      <div className="d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <span className="sb-pill-badge">
+          <Captions size={15} aria-hidden="true" />
+          Accessible in English &amp; Tamil
+        </span>
         <AccessibilityToolbar compact />
       </div>
 
-      {/* Hero Section */}
-      <section className="sb-hero-panel p-4 p-md-5" aria-labelledby="hero-heading">
-        <div className="row align-items-center g-4">
-          <div className="col-lg-7">
-            <span className="sb-pill-badge mb-3">
-              <Accessibility size={16} aria-hidden="true" />
-              Accessible Two-Way Communication
-            </span>
+      {/* Hero Section (Inspired by public/1.png) */}
+      <section className="sb-hero-panel p-4 p-lg-5" aria-labelledby="hero-heading">
+        <div className="row align-items-center g-4 g-lg-5">
+          <div className="col-lg-6">
+            <div className="mb-3">
+              <BrandLogo size="lg" />
+            </div>
 
             <h1 id="hero-heading" className="display-5 fw-bold mb-3">
-              Communication without barriers
+              Breaking communication barriers between deaf and hearing people
             </h1>
 
             <p className="lead text-muted mb-4">
-              SignBridge AI helps Deaf, hard-of-hearing, and hearing people converse naturally
-              through real-time <strong>Sign-to-Speech</strong> and <strong>Speech-to-Sign</strong>{' '}
-              translation, with live captions and customizable accessibility controls.
+              A simple, two-way communication platform translating{' '}
+              <strong>Sign Language ⇄ Voice &amp; Text</strong> in real time for hospitals,
+              pharmacies, classrooms, and everyday life.
             </p>
 
-            <div className="d-flex flex-wrap gap-3">
+            <div className="d-flex flex-wrap gap-3 mb-3">
               <button
                 type="button"
                 className="btn btn-primary btn-lg sb-btn px-4"
-                onClick={handleTryDemo}
+                onClick={() => handleTryDemo('sign-to-speech')}
               >
                 <Sparkles size={20} aria-hidden="true" />
-                Try Demo
+                Try Live Demo
               </button>
 
               {isAuthenticated ? (
@@ -63,118 +67,198 @@ export function LandingPage() {
                   <ArrowRight size={20} aria-hidden="true" />
                 </Link>
               ) : (
-                <>
-                  <Link to="/signup" className="btn btn-outline-primary btn-lg sb-btn px-4">
-                    Sign Up Free
-                  </Link>
-                  <Link to="/login" className="btn btn-light btn-lg sb-btn px-4 border">
-                    Login
-                  </Link>
-                </>
+                <Link to="/signup" className="btn btn-outline-primary btn-lg sb-btn px-4">
+                  Create Free Account
+                  <ArrowRight size={20} aria-hidden="true" />
+                </Link>
               )}
             </div>
 
-            <p className="small text-muted mt-3 mb-0">
-              No account needed for <strong>Try Demo</strong> — start testing two-way communication right away.
-            </p>
+            {!isAuthenticated && (
+              <p className="small text-muted mb-0">
+                Already registered?{' '}
+                <Link to="/login" className="fw-semibold">
+                  Log in to your profile
+                </Link>{' '}
+                · Or test immediately with <strong>Try Live Demo</strong>.
+              </p>
+            )}
           </div>
 
-          <div className="col-lg-5">
-            <div className="sb-card p-4 text-center" aria-hidden="true">
-              <svg
-                viewBox="0 0 360 240"
-                className="w-100"
-                style={{ maxHeight: '240px' }}
-                role="img"
-                aria-label="Illustration of two people communicating using sign language and speech"
-              >
-                <defs>
-                  <linearGradient id="heroGrad" x1="0" x2="1" y1="0" y2="1">
-                    <stop offset="0%" stopColor="#4f46e5" />
-                    <stop offset="100%" stopColor="#7c3aed" />
-                  </linearGradient>
-                </defs>
-                <rect x="8" y="8" width="344" height="224" rx="22" fill="#f5f3ff" stroke="#ddd6fe" strokeWidth="2" />
-                {/* Person 1 (Signing) */}
-                <circle cx="96" cy="96" r="28" fill="#4f46e5" />
-                <path d="M52 192 C52 148, 140 148, 140 192" fill="#6366f1" />
-                <circle cx="136" cy="118" r="12" fill="#fde68a" stroke="#4f46e5" strokeWidth="3" />
-                <rect x="44" y="26" width="106" height="32" rx="16" fill="#ffffff" stroke="#c7d2fe" strokeWidth="2" />
-                <text x="97" y="47" textAnchor="middle" fill="#3730a3" fontSize="13" fontWeight="700">
-                  ISL Sign
-                </text>
-
-                {/* Bridge Arrows */}
-                <path d="M156 96 L204 96" stroke="url(#heroGrad)" strokeWidth="4" strokeLinecap="round" strokeDasharray="6 6" />
-                <circle cx="180" cy="96" r="16" fill="url(#heroGrad)" />
-                <text x="180" y="101" textAnchor="middle" fill="#ffffff" fontSize="14" fontWeight="700">
-                  ⇄
-                </text>
-
-                {/* Person 2 (Speech / Text) */}
-                <circle cx="264" cy="96" r="28" fill="#7c3aed" />
-                <path d="M220 192 C220 148, 308 148, 308 192" fill="#8b5cf6" />
-                <rect x="210" y="26" width="106" height="32" rx="16" fill="#ffffff" stroke="#ddd6fe" strokeWidth="2" />
-                <text x="263" y="47" textAnchor="middle" fill="#5b21b6" fontSize="13" fontWeight="700">
-                  Speech + Text
-                </text>
-              </svg>
-              <div className="d-flex justify-content-center gap-2 mt-2 flex-wrap">
-                <span className="sb-pill-badge">
-                  <Hand size={14} />
-                  Sign to Speech
-                </span>
-                <span className="sb-pill-badge">
-                  <Volume2 size={14} />
-                  Speech to Sign
-                </span>
-              </div>
+          <div className="col-lg-6">
+            <div className="sb-card p-2 p-sm-3">
+              <img
+                src="/1.png"
+                alt="SignBridge AI enabling sign language and voice conversation between two people"
+                className="sb-showcase-img"
+              />
             </div>
           </div>
         </div>
       </section>
 
-      {/* Feature Highlights */}
-      <section aria-labelledby="features-heading">
-        <h2 id="features-heading" className="h4 fw-bold mb-3">
-          Built around accessibility and clarity
-        </h2>
-        <div className="row g-3">
-          <div className="col-md-6 col-lg-3">
-            <article className="sb-card p-4 h-100">
-              <Camera size={26} className="text-primary mb-3" aria-hidden="true" />
-              <h3 className="h6 fw-bold">Sign-to-Speech</h3>
-              <p className="small text-muted mb-0">
-                Perform supported Indian Sign Language signs, verify recognized text, and play spoken audio.
-              </p>
+      {/* Two Core Workflows (Inspired by public/2.png and public/3.png) */}
+      <section aria-labelledby="how-it-works-heading">
+        <div className="text-center mb-4">
+          <h2 id="how-it-works-heading" className="h2 fw-bold mb-2">
+            Two simple ways to communicate
+          </h2>
+          <p className="text-muted mb-0">
+            Designed so anyone can understand and start using it in seconds.
+          </p>
+        </div>
+
+        <div className="row g-4">
+          <div className="col-lg-6">
+            <article className="sb-card sb-card-interactive p-4 h-100 d-flex flex-column gap-3">
+              <div>
+                <span className="sb-mode-pill mb-2">
+                  <span className="sb-mode-pill-icon">
+                    <Camera size={18} aria-hidden="true" />
+                  </span>
+                  Sign to Speech
+                </span>
+                <p className="text-muted mb-0">
+                  Convert Indian Sign Language into clear text and spoken audio in your preferred language.
+                </p>
+              </div>
+
+              <img
+                src="/2.png"
+                alt="Sign to Speech converting hand signs into spoken text such as I need medical help"
+                className="sb-showcase-img"
+              />
+
+              <ul className="list-unstyled small text-muted mb-0 d-flex flex-column gap-1">
+                <li className="d-flex align-items-center gap-2">
+                  <CheckCircle2 size={16} className="text-primary flex-shrink-0" aria-hidden="true" />
+                  Live camera preview with one-tap sign confirmation &amp; editing
+                </li>
+                <li className="d-flex align-items-center gap-2">
+                  <CheckCircle2 size={16} className="text-primary flex-shrink-0" aria-hidden="true" />
+                  Instant voice output + visual captions (works without audio too)
+                </li>
+              </ul>
+
+              <button
+                type="button"
+                className="btn btn-primary sb-btn mt-auto"
+                onClick={() => handleTryDemo('sign-to-speech')}
+              >
+                Try Sign to Speech
+                <ArrowRight size={18} aria-hidden="true" />
+              </button>
             </article>
           </div>
-          <div className="col-md-6 col-lg-3">
-            <article className="sb-card p-4 h-100">
-              <Mic size={26} className="text-primary mb-3" aria-hidden="true" />
-              <h3 className="h6 fw-bold">Speech-to-Sign</h3>
-              <p className="small text-muted mb-0">
-                Speak or type in English or Tamil and watch the animated sign avatar replay every phrase.
-              </p>
+
+          <div className="col-lg-6">
+            <article className="sb-card sb-card-interactive p-4 h-100 d-flex flex-column gap-3">
+              <div>
+                <span className="sb-mode-pill mb-2">
+                  <span className="sb-mode-pill-icon">
+                    <Mic size={18} aria-hidden="true" />
+                  </span>
+                  Speech to Sign
+                </span>
+                <p className="text-muted mb-0">
+                  Convert spoken or typed sentences into clear animated sign language sequences.
+                </p>
+              </div>
+
+              <img
+                src="/3.png"
+                alt="Speech to Sign converting spoken words into an animated sign language avatar"
+                className="sb-showcase-img"
+              />
+
+              <ul className="list-unstyled small text-muted mb-0 d-flex flex-column gap-1">
+                <li className="d-flex align-items-center gap-2">
+                  <CheckCircle2 size={16} className="text-primary flex-shrink-0" aria-hidden="true" />
+                  Supports English &amp; Tamil speech input with manual text fallback
+                </li>
+                <li className="d-flex align-items-center gap-2">
+                  <CheckCircle2 size={16} className="text-primary flex-shrink-0" aria-hidden="true" />
+                  Clear animated ISL avatar with replay controls
+                </li>
+              </ul>
+
+              <button
+                type="button"
+                className="btn btn-outline-primary sb-btn mt-auto"
+                onClick={() => handleTryDemo('speech-to-sign')}
+              >
+                Try Speech to Sign
+                <ArrowRight size={18} aria-hidden="true" />
+              </button>
             </article>
           </div>
-          <div className="col-md-6 col-lg-3">
-            <article className="sb-card p-4 h-100">
-              <Captions size={26} className="text-primary mb-3" aria-hidden="true" />
-              <h3 className="h6 fw-bold">Usable Without Audio</h3>
-              <p className="small text-muted mb-0">
-                Clear captions, visual hardware badges, high contrast, and adjustable text sizes everywhere.
-              </p>
-            </article>
+        </div>
+      </section>
+
+      {/* Real-World Healthcare & Personalized Onboarding (Inspired by public/5.png and public/4.png) */}
+      <section className="sb-card p-4 p-lg-5" aria-labelledby="impact-heading">
+        <div className="row align-items-center g-4">
+          <div className="col-lg-6">
+            <span className="sb-pill-badge mb-2">
+              <HeartPulse size={15} aria-hidden="true" />
+              Built for Real-World Conversations
+            </span>
+            <h2 id="impact-heading" className="h3 fw-bold mb-3">
+              Seamless communication in healthcare &amp; daily life
+            </h2>
+            <p className="text-muted mb-3">
+              Whether explaining symptoms at a hospital desk, asking for medicine at a pharmacy, or
+              setting your personal accessibility preferences in seconds, SignBridge AI keeps both
+              speakers comfortable and understood.
+            </p>
+
+            <div className="d-flex flex-column gap-2 mb-4 small">
+              <div className="d-flex align-items-center gap-2">
+                <ShieldCheck size={18} className="text-primary flex-shrink-0" aria-hidden="true" />
+                <span>
+                  <strong>Privacy-first:</strong> Camera video &amp; mic audio stay on your device
+                </span>
+              </div>
+              <div className="d-flex align-items-center gap-2">
+                <Captions size={18} className="text-primary flex-shrink-0" aria-hidden="true" />
+                <span>
+                  <strong>Accessible by default:</strong> Large touch targets, high contrast &amp; scalable text
+                </span>
+              </div>
+            </div>
+
+            <div className="d-flex flex-wrap gap-2">
+              <Link to={isAuthenticated ? '/dashboard' : '/signup'} className="btn btn-primary sb-btn">
+                {isAuthenticated ? 'Go to Dashboard' : 'Get Started Free'}
+                <ArrowRight size={18} aria-hidden="true" />
+              </Link>
+              <button
+                type="button"
+                className="btn btn-outline-primary sb-btn"
+                onClick={() => handleTryDemo('sign-to-speech')}
+              >
+                Launch Demo
+              </button>
+            </div>
           </div>
-          <div className="col-md-6 col-lg-3">
-            <article className="sb-card p-4 h-100">
-              <ShieldCheck size={26} className="text-primary mb-3" aria-hidden="true" />
-              <h3 className="h6 fw-bold">Privacy-First Design</h3>
-              <p className="small text-muted mb-0">
-                Camera frames and mic audio are never saved by default; only text history you confirm is stored.
-              </p>
-            </article>
+
+          <div className="col-lg-6">
+            <div className="row g-3">
+              <div className="col-sm-7">
+                <img
+                  src="/5.png"
+                  alt="Seamless healthcare communication between a deaf patient and a doctor using SignBridge AI"
+                  className="sb-showcase-img h-100"
+                />
+              </div>
+              <div className="col-sm-5">
+                <img
+                  src="/4.png"
+                  alt="Simple 3-step SignBridge AI mobile account and language setup"
+                  className="sb-showcase-img h-100"
+                />
+              </div>
+            </div>
           </div>
         </div>
       </section>

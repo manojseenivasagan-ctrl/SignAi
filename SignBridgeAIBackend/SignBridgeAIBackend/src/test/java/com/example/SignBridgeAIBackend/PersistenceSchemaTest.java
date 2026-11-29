@@ -78,12 +78,12 @@ class PersistenceSchemaTest {
 
         AuthToken authToken = new AuthToken();
         authToken.setUser(savedUser);
-        authToken.setTokenType(AuthTokenType.EMAIL_VERIFICATION);
+        authToken.setTokenType(AuthTokenType.PASSWORD_RESET);
         authToken.setTokenHash("b".repeat(64));
         authToken.setExpiresAt(Instant.now().plus(1, ChronoUnit.DAYS));
         authTokenRepository.saveAndFlush(authToken);
 
-        assertThat(authTokenRepository.findByTokenHashAndTokenType("b".repeat(64), AuthTokenType.EMAIL_VERIFICATION))
+        assertThat(authTokenRepository.findByTokenHashAndTokenType("b".repeat(64), AuthTokenType.PASSWORD_RESET))
                 .isPresent();
 
         Conversation conversation = new Conversation();

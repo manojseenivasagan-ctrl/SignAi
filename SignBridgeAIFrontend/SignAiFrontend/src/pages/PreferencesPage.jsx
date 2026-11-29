@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Save, SlidersHorizontal, UserCheck } from 'lucide-react';
+import { Save, SlidersHorizontal } from 'lucide-react';
 import { AlertBanner } from '../components/common/AlertBanner';
 import { FormField } from '../components/common/FormField';
 import {
@@ -173,10 +173,6 @@ function PreferencesEditor({
             <form onSubmit={handleSaveProfile} className="sb-card p-4">
               <div className="d-flex align-items-center justify-content-between mb-3">
                 <h2 className="h5 fw-bold mb-0">Profile Settings</h2>
-                <span className="sb-pill-badge">
-                  <UserCheck size={14} aria-hidden="true" />
-                  {user?.emailVerified ? 'Verified' : 'Unverified'}
-                </span>
               </div>
 
               <FormField

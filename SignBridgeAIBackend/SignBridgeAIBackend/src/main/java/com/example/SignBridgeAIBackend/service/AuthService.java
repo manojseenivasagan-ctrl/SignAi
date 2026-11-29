@@ -9,7 +9,6 @@ import com.example.SignBridgeAIBackend.dto.ResetPasswordRequest;
 import com.example.SignBridgeAIBackend.dto.SessionResponse;
 import com.example.SignBridgeAIBackend.dto.SignupRequest;
 import com.example.SignBridgeAIBackend.dto.UserProfileDto;
-import com.example.SignBridgeAIBackend.dto.VerifyEmailRequest;
 import com.example.SignBridgeAIBackend.entity.AuthToken;
 import com.example.SignBridgeAIBackend.entity.RefreshToken;
 import com.example.SignBridgeAIBackend.entity.User;
@@ -41,7 +40,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class AuthService {
 
     private static final Logger log = LoggerFactory.getLogger(AuthService.class);
-    private static final Duration EMAIL_VERIFICATION_TTL = Duration.ofHours(24);
     private static final Duration PASSWORD_RESET_TTL = Duration.ofMinutes(15);
 
     private final UserRepository userRepository;
@@ -91,11 +89,9 @@ public class AuthService {
         user.setPasswordHash(passwordEncoder.encode(request.password()));
         user.setUserType(request.userType());
         user.setPreferredLanguage(request.preferredLanguage().trim());
-        user.setEmailVerified(false);
         user.assignPreferences(UserPreferences.defaultFor(user));
 
         User savedUser = userRepository.save(user);
-        String verificationToken = createActionToken(savedUser, AuthTokenType.EMAIL_VERIFICATION, EMAIL_VERIFICATION_TTL);
         issueSessionCookies(savedUser, false, response);
 
         log.info("User signed up successfully: userId={}, email={}, userType={}",
@@ -103,8 +99,7 @@ public class AuthService {
 
         return new AuthResponse(
                 "Account created successfully.",
-                UserProfileDto.fromEntity(savedUser),
-                verificationToken
+                UserProfileDto.fromEntity(savedUser)
         );
     }
 
@@ -216,28 +211,6 @@ public class AuthService {
             cookieUtils.clearAuthCookies(response);
             return new SessionResponse(false, null);
         }
-    }
-
-    @Transactional
-    public ApiMessageResponse verifyEmail(VerifyEmailRequest request) {
-        String tokenHash = TokenCryptoUtils.sha256Hex(request.token().trim());
-        AuthToken token = authTokenRepository
-                .findByTokenHashAndTokenType(tokenHash, AuthTokenType.EMAIL_VERIFICATION)
-                .orElseThrow(() -> new BadRequestException("Invalid email verification token."));
-
-        Instant now = Instant.now();
-        if (!token.isUsable(now)) {
-            throw new BadRequestException("This verification token has expired or has already been used.");
-        }
-
-        User user = token.getUser();
-        user.setEmailVerified(true);
-        token.setUsedAt(now);
-        userRepository.save(user);
-        authTokenRepository.save(token);
-
-        log.info("Email verified successfully for userId={}, email={}", user.getId(), user.getEmail());
-        return new ApiMessageResponse("Email address verified successfully.");
     }
 
     @Transactional

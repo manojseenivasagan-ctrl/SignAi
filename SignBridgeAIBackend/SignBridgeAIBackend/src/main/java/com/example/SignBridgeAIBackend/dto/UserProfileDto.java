@@ -11,7 +11,6 @@ public record UserProfileDto(
         String email,
         UserType userType,
         String preferredLanguage,
-        boolean emailVerified,
         Instant createdAt,
         UserPreferencesDto preferences
 ) {
@@ -22,7 +21,6 @@ public record UserProfileDto(
                 user.getEmail(),
                 user.getUserType(),
                 user.getPreferredLanguage(),
-                user.isEmailVerified(),
                 user.getCreatedAt(),
                 user.getPreferences() != null ? UserPreferencesDto.fromEntity(user.getPreferences()) : null
         );

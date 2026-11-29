@@ -81,17 +81,12 @@ class AuthAndApiIntegrationTest {
                 }
                 """;
 
-        MvcResult signupResult = mockMvc.perform(post("/api/auth/signup")
+        mockMvc.perform(post("/api/auth/signup")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(signupPayload))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.user.email").value("karthik@example.com"))
-                .andExpect(jsonPath("$.user.preferences.voiceOutputLanguage").value("Tamil"))
-                .andReturn();
-
-        JsonNode signupJson = objectMapper.readTree(signupResult.getResponse().getContentAsString());
-        String devVerificationToken = signupJson.get("devVerificationToken").asText();
-        assertThat(devVerificationToken).isNotBlank();
+                .andExpect(jsonPath("$.user.preferences.voiceOutputLanguage").value("Tamil"));
 
         var savedUser = userRepository.findByEmailIgnoreCase("karthik@example.com").orElseThrow();
         assertThat(savedUser.getPasswordHash()).isNotEqualTo("StrongPassword123");
@@ -103,24 +98,17 @@ class AuthAndApiIntegrationTest {
                         .content(signupPayload))
                 .andExpect(status().isConflict());
 
-        // 5. Verify email using SHA-256-backed verification token
-        mockMvc.perform(post("/api/auth/verify-email")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"token\":\"" + devVerificationToken + "\"}"))
-                .andExpect(status().isOk());
-
-        // 6. Invalid login fails with 401
+        // 5. Invalid login fails with 401
         mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"karthik@example.com\",\"password\":\"WrongPass\",\"rememberMe\":false}"))
                 .andExpect(status().isUnauthorized());
 
-        // 7. Valid login issues access + refresh cookies
+        // 6. Valid login issues access + refresh cookies
         MvcResult loginResult = mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"karthik@example.com\",\"password\":\"StrongPassword123\",\"rememberMe\":true}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.user.emailVerified").value(true))
                 .andReturn();
 
         Cookie accessCookie = findCookie(loginResult, CookieUtils.ACCESS_TOKEN_COOKIE);

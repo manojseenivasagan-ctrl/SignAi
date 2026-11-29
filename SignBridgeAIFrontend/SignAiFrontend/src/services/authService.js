@@ -35,13 +35,6 @@ export const authService = {
     return apiRequest('/api/auth/logout-all', { method: 'POST' });
   },
 
-  verifyEmail(token) {
-    return apiRequest('/api/auth/verify-email', {
-      method: 'POST',
-      body: JSON.stringify({ token }),
-    });
-  },
-
   forgotPassword(email) {
     return apiRequest('/api/auth/forgot-password', {
       method: 'POST',

@@ -31,7 +31,6 @@ public class SecurityConfig {
         "/api/auth/refresh",
         "/api/auth/session",
         "/api/auth/logout",
-        "/api/auth/verify-email",
         "/api/auth/forgot-password",
         "/api/auth/reset-password"
     };

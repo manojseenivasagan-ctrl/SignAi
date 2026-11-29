@@ -47,9 +47,6 @@ public class User {
     @Column(name = "preferred_language", nullable = false, length = 40)
     private String preferredLanguage;
 
-    @Column(name = "email_verified", nullable = false)
-    private boolean emailVerified = false;
-
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -117,14 +114,6 @@ public class User {
 
     public void setPreferredLanguage(String preferredLanguage) {
         this.preferredLanguage = preferredLanguage;
-    }
-
-    public boolean isEmailVerified() {
-        return emailVerified;
-    }
-
-    public void setEmailVerified(boolean emailVerified) {
-        this.emailVerified = emailVerified;
     }
 
     public Instant getCreatedAt() {

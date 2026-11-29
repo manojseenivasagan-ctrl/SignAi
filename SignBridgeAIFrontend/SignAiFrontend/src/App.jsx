@@ -9,7 +9,6 @@ import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
 import { PreferencesPage } from './pages/PreferencesPage';
 import { SignupPage } from './pages/SignupPage';
-import { VerifyEmailPage } from './pages/VerifyEmailPage';
 
 export default function App() {
   return (
@@ -22,7 +21,6 @@ export default function App() {
               <Route path="/login" element={<LoginPage />} />
               <Route path="/signup" element={<SignupPage />} />
               <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-              <Route path="/verify-email" element={<VerifyEmailPage />} />
               <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/preferences" element={<PreferencesPage />} />
               <Route path="/conversation" element={<ConversationPage />} />

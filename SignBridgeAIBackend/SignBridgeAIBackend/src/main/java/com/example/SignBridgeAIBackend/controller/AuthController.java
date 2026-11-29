@@ -8,7 +8,6 @@ import com.example.SignBridgeAIBackend.dto.ResetPasswordRequest;
 import com.example.SignBridgeAIBackend.dto.SessionResponse;
 import com.example.SignBridgeAIBackend.dto.SignupRequest;
 import com.example.SignBridgeAIBackend.dto.UserProfileDto;
-import com.example.SignBridgeAIBackend.dto.VerifyEmailRequest;
 import com.example.SignBridgeAIBackend.security.UserPrincipal;
 import com.example.SignBridgeAIBackend.service.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -28,7 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/auth")
-@Tag(name = "Authentication", description = "Signup, login, JWT/refresh token rotation, logout, verification, and password reset")
+@Tag(name = "Authentication", description = "Signup, login, JWT/refresh token rotation, logout, and password reset")
 public class AuthController {
 
     private final AuthService authService;
@@ -101,12 +100,6 @@ public class AuthController {
             HttpServletResponse response
     ) {
         return ResponseEntity.ok(authService.logoutAll(principal.getId(), response));
-    }
-
-    @PostMapping("/verify-email")
-    @Operation(summary = "Verify email address using a SHA-256-backed verification token")
-    public ResponseEntity<ApiMessageResponse> verifyEmail(@Valid @RequestBody VerifyEmailRequest request) {
-        return ResponseEntity.ok(authService.verifyEmail(request));
     }
 
     @PostMapping("/forgot-password")

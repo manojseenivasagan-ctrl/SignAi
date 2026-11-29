@@ -106,19 +106,6 @@ export function SignupPage() {
               Your account for <strong>{signupSuccess.user?.email}</strong> is ready and you are signed in.
             </p>
 
-            {signupSuccess.devVerificationToken && (
-              <div className="alert alert-info text-start rounded-4 small mb-4">
-                <div className="fw-bold mb-1">Optional Email Verification</div>
-                <p className="mb-2">Verify your email in one click:</p>
-                <Link
-                  to={`/verify-email?token=${encodeURIComponent(signupSuccess.devVerificationToken)}`}
-                  className="btn btn-sm btn-outline-primary rounded-pill"
-                >
-                  Verify Email Now
-                </Link>
-              </div>
-            )}
-
             <div className="d-flex flex-column flex-sm-row gap-2 justify-content-center">
               <button
                 type="button"

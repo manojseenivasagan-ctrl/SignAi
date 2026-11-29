@@ -1,0 +1,6 @@
+train: ../train/images
+val: ../valid/images
+test: ../test/images
+
+nc: 106
+names: ['A', 'additional', 'alcohol', 'allergy', 'B', 'bacon', 'bag', 'barbecue', 'bill', 'biscuit', 'bitter', 'bread', 'burger', 'bye', 'C', 'cake', 'cash', 'CH', 'cheese', 'chicken', 'coke', 'cold', 'cost', 'coupon', 'credit card', 'cup', 'D', 'dessert', 'drink', 'drive', 'E', 'eat', 'eggs', 'enjoy', 'F', 'fork', 'french fries', 'fresh', 'G', 'H', 'hello', 'hot', 'I', 'icecream', 'ingredients', 'J', 'juicy', 'K', 'ketchup', 'L', 'lactose', 'lettuce', 'lid', 'M', 'manager', 'menu', 'milk', 'mustard', 'N', 'napkin', 'no', 'O', 'order', 'P', 'pepper', 'pickle', 'pizza', 'please', 'Q', 'R', 'ready', 'receipt', 'refill', 'repeat', 'S', 'safe', 'salt', 'sandwich', 'sauce', 'small', 'soda', 'sorry', 'spicy', 'spoon', 'straw', 'sugar', 'sweet', 'T', 'thank-you', 'tissues', 'tomato', 'total', 'U', 'urgent', 'V', 'vegetables', 'W', 'wait', 'warm', 'water', 'what', 'X', 'Y', 'yoghurt', 'your', 'Z']

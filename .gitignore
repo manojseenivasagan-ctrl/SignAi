@@ -17,3 +17,12 @@ Thumbs.db
 
 # Local Copilot modernization metadata
 .github/modernize/
+
+# Python virtual environment & cache
+.venv/
+__pycache__/
+*.pyc
+
+# Large model weights (>100MB GitHub limit)
+weights.pt
+

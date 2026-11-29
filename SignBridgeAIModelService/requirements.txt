@@ -1,0 +1,8 @@
+rfdetr
+flask
+flask-cors
+pyyaml
+pillow
+gtts
+faster-whisper
+deep-translator

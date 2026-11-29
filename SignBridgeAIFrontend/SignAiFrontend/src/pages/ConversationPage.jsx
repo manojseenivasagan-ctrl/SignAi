@@ -31,6 +31,7 @@ import {
 import { useSpeechRecognition } from '../hooks/useSpeechRecognition';
 import { useSpeechSynthesis } from '../hooks/useSpeechSynthesis';
 import { conversationService } from '../services/conversationService';
+import { predictSignFromVideoFrame } from '../services/signRecognitionService';
 
 export function ConversationPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -51,10 +52,18 @@ export function ConversationPage() {
   const streamRef = useRef(null);
   const [cameraStatus, setCameraStatus] = useState('off'); // off | active | denied
   const [cameraModalOpen, setCameraModalOpen] = useState(false);
+  const [cameraDevices, setCameraDevices] = useState([]);
+  const [selectedCameraId, setSelectedCameraId] = useState('');
   const [recognizedSign, setRecognizedSign] = useState(null);
   const [signText, setSignText] = useState('');
   const [isEditingSignText, setIsEditingSignText] = useState(false);
   const [unrecognizedNotice, setUnrecognizedNotice] = useState('');
+  const [isRecognizing, setIsRecognizing] = useState(false);
+  const [autoDetect, setAutoDetect] = useState(true);
+  const [autoSpeak, setAutoSpeak] = useState(true);
+  const recognizingRef = useRef(false);
+  const lastSpokenRef = useRef({ text: '', time: 0 });
+  const speakingRef = useRef(false);
 
   // Speech-to-Sign state
   const [micModalOpen, setMicModalOpen] = useState(false);
@@ -63,6 +72,9 @@ export function ConversationPage() {
   const [matchedSigns, setMatchedSigns] = useState([]);
   const [activeSignIdx, setActiveSignIdx] = useState(0);
   const [avatarAnimating, setAvatarAnimating] = useState(false);
+  const [avatarPaused, setAvatarPaused] = useState(false);
+  const [avatarMediaStage, setAvatarMediaStage] = useState('svg');
+  const [speechGlossConfidence, setSpeechGlossConfidence] = useState(null);
   const [speechFallbackMessage, setSpeechFallbackMessage] = useState('');
 
   const {
@@ -76,6 +88,37 @@ export function ConversationPage() {
   } = useSpeechRecognition(language, setManualSpeechInput);
 
   const { speaking, ttsError, speak, stop: stopSpeaking } = useSpeechSynthesis();
+
+  useEffect(() => {
+    speakingRef.current = speaking;
+  }, [speaking]);
+
+  const refreshCameraDevices = useCallback(async () => {
+    if (!navigator.mediaDevices?.enumerateDevices) return;
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const videoInputs = devices.filter((d) => d.kind === 'videoinput');
+      setCameraDevices(videoInputs);
+      setSelectedCameraId((prev) => {
+        if (prev && videoInputs.some((d) => d.deviceId === prev)) {
+          return prev;
+        }
+        return videoInputs[0]?.deviceId || '';
+      });
+    } catch {
+      // ignore enumeration errors
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshCameraDevices();
+    const mediaDevices = navigator.mediaDevices;
+    if (!mediaDevices?.addEventListener) return undefined;
+    mediaDevices.addEventListener('devicechange', refreshCameraDevices);
+    return () => {
+      mediaDevices.removeEventListener('devicechange', refreshCameraDevices);
+    };
+  }, [refreshCameraDevices]);
 
   const stopCamera = useCallback(() => {
     if (streamRef.current) {
@@ -106,7 +149,7 @@ export function ConversationPage() {
     }
   };
 
-  const requestCameraStream = async () => {
+  const requestCameraStream = async (overrideDeviceId = null) => {
     setCameraModalOpen(false);
     setUnrecognizedNotice('');
     if (!navigator.mediaDevices?.getUserMedia) {
@@ -117,43 +160,178 @@ export function ConversationPage() {
       );
       return;
     }
+
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+
+    const targetDeviceId =
+      typeof overrideDeviceId === 'string' ? overrideDeviceId : selectedCameraId;
+    const primaryConstraints = targetDeviceId
+      ? { deviceId: { exact: targetDeviceId } }
+      : true;
+
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
-        audio: false,
-      });
+      let stream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: primaryConstraints,
+          audio: false,
+        });
+      } catch (firstErr) {
+        if (targetDeviceId && firstErr?.name !== 'NotAllowedError') {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: true,
+            audio: false,
+          });
+        } else {
+          throw firstErr;
+        }
+      }
       streamRef.current = stream;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
+        await videoRef.current.play().catch(() => {});
       }
+      const activeDeviceId = stream.getVideoTracks()[0]?.getSettings()?.deviceId;
+      if (activeDeviceId) {
+        setSelectedCameraId(activeDeviceId);
+      }
+      await refreshCameraDevices();
       setCameraStatus('active');
       setBannerVariant('success');
       setBannerMessage('Camera ready. Perform a supported ISL sign or choose a sign to test.');
-    } catch {
+    } catch (err) {
       setCameraStatus('denied');
       setBannerVariant('warning');
-      setBannerMessage(
-        'Camera permission was denied. You can re-enable permission or use the supported ISL sign test controls.'
-      );
+      const reason =
+        err?.name === 'NotAllowedError'
+          ? 'Camera permission is blocked in your browser. Click the site-permissions icon in the address bar to allow Camera access, then try again.'
+          : err?.name === 'NotReadableError'
+            ? 'The selected webcam is currently in use by another app or could not be opened. Close other camera apps or switch webcams.'
+            : err?.name === 'NotFoundError'
+              ? 'No webcam was detected by the browser. Check the USB connection and try again.'
+              : `Unable to start camera (${err?.name || 'Error'}). You can switch cameras or use the supported ISL sign test controls.`;
+      setBannerMessage(reason);
     }
   };
 
-  const handleRecognizeSign = (selectedSign = null) => {
-    setUnrecognizedNotice('');
-    const chosen =
-      selectedSign || MVP_ISL_SIGNS[Math.floor(Math.random() * 4)]; // prioritizes top greetings when scanning
-    setRecognizedSign(chosen);
-    setSignText(getSignPhraseForLanguage(chosen, language));
-    setIsEditingSignText(false);
+  const handleCameraDeviceChange = async (nextDeviceId) => {
+    setSelectedCameraId(nextDeviceId);
+    if (cameraStatus === 'active') {
+      await requestCameraStream(nextDeviceId);
+    }
   };
 
-  const handleSimulateUnrecognizedSign = () => {
-    setRecognizedSign(null);
-    setSignText('');
-    setUnrecognizedNotice(
-      'Sign could not be matched to the MVP ISL vocabulary. Please try one of the supported signs listed below or type your message manually.'
-    );
-  };
+  const applyRecognizedLabel = useCallback(
+    (label, confidence = null) => {
+      const normalized = label.trim().toLowerCase().replace(/[-_]+/g, ' ');
+      const matchedMvp = MVP_ISL_SIGNS.find((sign) => {
+        const glossNorm = sign.gloss.toLowerCase().replace(/[-_]+/g, ' ');
+        const englishNorm = sign.english.toLowerCase().replace(/[-_]+/g, ' ');
+        return glossNorm === normalized || englishNorm === normalized;
+      });
+
+      let nextText = label;
+      if (matchedMvp) {
+        nextText = getSignPhraseForLanguage(matchedMvp, language);
+        setRecognizedSign({ ...matchedMvp, confidence });
+        setSignText(nextText);
+      } else {
+        setRecognizedSign({
+          id: label,
+          gloss: label.toUpperCase(),
+          confidence,
+        });
+        setSignText(nextText);
+      }
+      setIsEditingSignText(false);
+
+      if (autoSpeak && nextText.trim() && !speakingRef.current) {
+        const now = Date.now();
+        const isDifferent =
+          nextText.trim().toLowerCase() !== lastSpokenRef.current.text.trim().toLowerCase();
+        const cooldownElapsed = now - lastSpokenRef.current.time > 4000;
+        if (isDifferent || cooldownElapsed) {
+          lastSpokenRef.current = { text: nextText, time: now };
+          speak(nextText, language);
+        }
+      }
+    },
+    [autoSpeak, language, speak]
+  );
+
+  const handleRecognizeSign = useCallback(
+    async (selectedSign = null, { silentNoMatch = false } = {}) => {
+      if (selectedSign) {
+        setUnrecognizedNotice('');
+        setRecognizedSign(selectedSign);
+        setSignText(getSignPhraseForLanguage(selectedSign, language));
+        setIsEditingSignText(false);
+        return;
+      }
+
+      if (recognizingRef.current || cameraStatus !== 'active' || !videoRef.current) {
+        return;
+      }
+
+      recognizingRef.current = true;
+      setIsRecognizing(true);
+      if (!silentNoMatch) {
+        setUnrecognizedNotice('');
+      }
+
+      try {
+        const result = await predictSignFromVideoFrame(videoRef.current);
+        if (result?.recognized && result.label) {
+          setUnrecognizedNotice('');
+          applyRecognizedLabel(result.label, result.confidence ?? null);
+        } else if (!silentNoMatch) {
+          setUnrecognizedNotice(
+            'No sign detected in the current camera frame. Hold your hand clearly in view and try again.'
+          );
+        }
+      } catch (err) {
+        if (!silentNoMatch) {
+          setUnrecognizedNotice(err.message || 'Sign recognition service is unavailable.');
+        }
+      } finally {
+        recognizingRef.current = false;
+        setIsRecognizing(false);
+      }
+    },
+    [applyRecognizedLabel, cameraStatus, language]
+  );
+
+  useEffect(() => {
+    if (
+      mode !== 'sign-to-speech' ||
+      cameraStatus !== 'active' ||
+      !autoDetect ||
+      isEditingSignText
+    ) {
+      return undefined;
+    }
+
+    let cancelled = false;
+    let timerId = null;
+
+    const runLoop = async () => {
+      if (cancelled) return;
+      await handleRecognizeSign(null, { silentNoMatch: true });
+      if (!cancelled) {
+        timerId = setTimeout(runLoop, 800);
+      }
+    };
+
+    timerId = setTimeout(runLoop, 500);
+
+    return () => {
+      cancelled = true;
+      if (timerId) clearTimeout(timerId);
+    };
+  }, [mode, cameraStatus, autoDetect, isEditingSignText, handleRecognizeSign]);
 
   const handlePlaySignSpeech = () => {
     if (!signText.trim()) return;
@@ -220,20 +398,29 @@ export function ConversationPage() {
   const playSignAnimationSequence = useCallback((signs) => {
     if (!signs || signs.length === 0) return;
     setActiveSignIdx(0);
+    setAvatarPaused(false);
     setAvatarAnimating(true);
   }, []);
 
-  useEffect(() => {
-    if (!avatarAnimating || matchedSigns.length === 0) return undefined;
-    const timer = setTimeout(() => {
-      if (activeSignIdx < matchedSigns.length - 1) {
-        setActiveSignIdx((prev) => prev + 1);
-      } else {
-        setAvatarAnimating(false);
+  const advanceSignSequence = useCallback(() => {
+    setActiveSignIdx((prev) => {
+      if (prev < matchedSigns.length - 1) {
+        return prev + 1;
       }
-    }, 1800);
+      setAvatarAnimating(false);
+      return prev;
+    });
+  }, [matchedSigns.length]);
+
+  useEffect(() => {
+    if (!avatarAnimating || avatarPaused || matchedSigns.length === 0 || avatarMediaStage === 'mp4') {
+      return undefined;
+    }
+    const timer = setTimeout(() => {
+      advanceSignSequence();
+    }, 2200);
     return () => clearTimeout(timer);
-  }, [avatarAnimating, activeSignIdx, matchedSigns]);
+  }, [avatarAnimating, avatarPaused, avatarMediaStage, activeSignIdx, matchedSigns, advanceSignSequence]);
 
   const handleTranslateSpeechToSign = async (event) => {
     event?.preventDefault();
@@ -242,15 +429,61 @@ export function ConversationPage() {
 
     setConfirmedSpeechText(cleaned);
     setSpeechFallbackMessage('');
+    setSpeechGlossConfidence(null);
 
-    const { matchedSigns: signs, recognized } = mapTextToIslSequence(cleaned);
+    let signs = [];
+    let recognized = false;
+    let displayText = cleaned;
+    let backendNotice = '';
+    let confidence = null;
+
+    try {
+      const response = await fetch('/ml-api/speak-to-sign', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: cleaned, language }),
+      });
+      if (response.ok) {
+        const data = await response.json();
+        if (data?.translated_text && data.translated_text.toLowerCase() !== cleaned.toLowerCase()) {
+          displayText = `${cleaned} → ${data.translated_text}`;
+        }
+        if (typeof data?.confidence === 'number') {
+          confidence = data.confidence;
+        }
+        if (data?.unrecognized_message) {
+          backendNotice = data.unrecognized_message;
+        }
+        if (Array.isArray(data?.signs) && data.signs.length > 0) {
+          signs = data.signs;
+          recognized = true;
+        }
+      }
+    } catch {
+      // fall back to local vocabulary matcher
+    }
+
+    if (!recognized && !backendNotice) {
+      const localResult = mapTextToIslSequence(cleaned);
+      signs = localResult.matchedSigns;
+      recognized = localResult.recognized;
+    }
+
+    setConfirmedSpeechText(displayText);
+    setSpeechGlossConfidence(confidence);
+
     if (!recognized) {
       setMatchedSigns([]);
       setAvatarAnimating(false);
       setSpeechFallbackMessage(
-        `No supported ISL gesture matched "${cleaned}". Try phrases like "Hello", "Thank you", "Help", "Water", "Yes", "No", "Please", or "Sorry".`
+        backendNotice ||
+          `No supported ISL gesture matched "${cleaned}". Try phrases like "I need water", "I have pain", "Call a doctor", or "Thank you".`
       );
       return;
+    }
+
+    if (backendNotice) {
+      setSpeechFallbackMessage(backendNotice);
     }
 
     setMatchedSigns(signs);
@@ -258,7 +491,14 @@ export function ConversationPage() {
     await persistTurn(
       'SPEECH_TO_SIGN',
       cleaned,
-      signs.map((s) => `${s.gloss} (${getSignPhraseForLanguage(s, language)})`).join(' → '),
+      signs
+        .map((s) => {
+          const label = s.english || getSignPhraseForLanguage(s, language);
+          return s.gloss.toLowerCase() === String(label).toLowerCase()
+            ? s.gloss
+            : `${s.gloss} (${label})`;
+        })
+        .join(' → '),
       language,
       'ISL',
       'SPEECH_INPUT'
@@ -354,7 +594,7 @@ export function ConversationPage() {
           <div className="col-lg-6">
             <section className="sb-card p-4 h-100" aria-labelledby="camera-section-title">
               <h2 id="camera-section-title" className="h5 fw-bold mb-3">
-                1. Camera Preview &amp; Supported ISL Signs
+                1. Camera Preview
               </h2>
 
               <div className="sb-camera-stage d-flex align-items-center justify-content-center mb-3">
@@ -382,7 +622,28 @@ export function ConversationPage() {
                 )}
               </div>
 
-              <div className="d-flex flex-wrap gap-2 mb-4">
+              {cameraDevices.length > 0 && (
+                <div className="d-flex flex-wrap align-items-center gap-2 mb-3">
+                  <label htmlFor="camera-device-select" className="small fw-semibold mb-0">
+                    Webcam:
+                  </label>
+                  <select
+                    id="camera-device-select"
+                    className="form-select form-select-sm sb-input"
+                    style={{ width: 'auto', minWidth: '220px', maxWidth: '100%' }}
+                    value={selectedCameraId}
+                    onChange={(e) => handleCameraDeviceChange(e.target.value)}
+                  >
+                    {cameraDevices.map((device, idx) => (
+                      <option key={device.deviceId || idx} value={device.deviceId}>
+                        {device.label || `Camera ${idx + 1}`}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              <div className="d-flex flex-wrap gap-2 mb-0">
                 {cameraStatus !== 'active' ? (
                   <button
                     type="button"
@@ -397,10 +658,26 @@ export function ConversationPage() {
                     <button
                       type="button"
                       className="btn btn-primary sb-btn"
+                      disabled={isRecognizing}
                       onClick={() => handleRecognizeSign()}
                     >
                       <Hand size={18} aria-hidden="true" />
-                      Recognize Current Sign
+                      {isRecognizing ? 'Recognizing...' : 'Recognize Current Sign'}
+                    </button>
+                    <button
+                      type="button"
+                      className={`btn sb-btn ${autoDetect ? 'btn-success' : 'btn-outline-secondary'}`}
+                      onClick={() => setAutoDetect((prev) => !prev)}
+                    >
+                      Live Auto-Detect: {autoDetect ? 'ON' : 'OFF'}
+                    </button>
+                    <button
+                      type="button"
+                      className={`btn sb-btn ${autoSpeak ? 'btn-success' : 'btn-outline-secondary'}`}
+                      onClick={() => setAutoSpeak((prev) => !prev)}
+                    >
+                      <Volume2 size={18} aria-hidden="true" />
+                      Auto-Speak: {autoSpeak ? 'ON' : 'OFF'}
                     </button>
                     <button
                       type="button"
@@ -412,33 +689,6 @@ export function ConversationPage() {
                     </button>
                   </>
                 )}
-              </div>
-
-              <div>
-                <p className="small fw-bold text-uppercase text-muted mb-2">
-                  MVP Supported ISL Signs (Tap to test or confirm recognition)
-                </p>
-                <div className="d-flex flex-wrap gap-2">
-                  {MVP_ISL_SIGNS.map((sign) => (
-                    <button
-                      key={sign.id}
-                      type="button"
-                      className={`btn btn-sm rounded-pill px-3 py-2 ${
-                        recognizedSign?.id === sign.id ? 'btn-primary' : 'btn-outline-primary'
-                      }`}
-                      onClick={() => handleRecognizeSign(sign)}
-                    >
-                      {getSignPhraseForLanguage(sign, language)}
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-outline-secondary rounded-pill px-3 py-2"
-                    onClick={handleSimulateUnrecognizedSign}
-                  >
-                    Test Unrecognized Sign
-                  </button>
-                </div>
               </div>
             </section>
           </div>
@@ -458,7 +708,14 @@ export function ConversationPage() {
 
               <div className="p-3 rounded-4 border" style={{ backgroundColor: 'var(--sb-surface-muted)' }}>
                 <div className="small fw-semibold text-muted mb-1">
-                  Recognized Text {recognizedSign ? `(Gloss: ${recognizedSign.gloss})` : ''}
+                  Recognized Text{' '}
+                  {recognizedSign
+                    ? `(Gloss: ${recognizedSign.gloss}${
+                        typeof recognizedSign.confidence === 'number'
+                          ? ` • ${Math.round(recognizedSign.confidence * 100)}%`
+                          : ''
+                      })`
+                    : ''}
                 </div>
 
                 {isEditingSignText ? (
@@ -644,9 +901,14 @@ export function ConversationPage() {
               <SignAvatar
                 activeSign={matchedSigns[activeSignIdx] || null}
                 isAnimating={avatarAnimating}
+                isPaused={avatarPaused}
+                onTogglePause={() => setAvatarPaused((prev) => !prev)}
+                confidence={speechGlossConfidence}
                 language={language}
                 sequenceIndex={activeSignIdx}
                 sequenceTotal={matchedSigns.length}
+                onMediaAdvance={advanceSignSequence}
+                onMediaStageChange={setAvatarMediaStage}
                 onReplay={() => playSignAnimationSequence(matchedSigns)}
               />
 
@@ -663,11 +925,23 @@ export function ConversationPage() {
 
       {/* Current Session Log */}
       <section className="sb-card p-4" aria-labelledby="session-log-title">
-        <div className="d-flex align-items-center gap-2 mb-3">
-          <Save size={18} className="text-primary" aria-hidden="true" />
-          <h2 id="session-log-title" className="h6 fw-bold mb-0">
-            Current Session Transcript ({sessionTurns.length})
-          </h2>
+        <div className="d-flex align-items-center justify-content-between gap-2 mb-3">
+          <div className="d-flex align-items-center gap-2">
+            <Save size={18} className="text-primary" aria-hidden="true" />
+            <h2 id="session-log-title" className="h6 fw-bold mb-0">
+              Current Session Transcript ({sessionTurns.length})
+            </h2>
+          </div>
+          {sessionTurns.length > 0 && (
+            <button
+              type="button"
+              className="btn btn-sm btn-outline-secondary sb-btn"
+              onClick={() => setSessionTurns([])}
+            >
+              <RotateCcw size={15} aria-hidden="true" />
+              Clear History
+            </button>
+          )}
         </div>
         {sessionTurns.length === 0 ? (
           <p className="small text-muted mb-0">

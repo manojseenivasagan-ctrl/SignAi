@@ -33,6 +33,8 @@ import { useSpeechSynthesis } from '../hooks/useSpeechSynthesis';
 import { conversationService } from '../services/conversationService';
 import { predictSignFromVideoFrame } from '../services/signRecognitionService';
 
+const MIC_PERMISSION_ACK_KEY = 'sb_mic_permission_ack';
+
 export function ConversationPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialMode =
@@ -76,16 +78,38 @@ export function ConversationPage() {
   const [avatarMediaStage, setAvatarMediaStage] = useState('svg');
   const [speechGlossConfidence, setSpeechGlossConfidence] = useState(null);
   const [speechFallbackMessage, setSpeechFallbackMessage] = useState('');
+  const autoTranslateTimerRef = useRef(null);
+  const lastAutoTranslatedRef = useRef('');
+  const translationRequestIdRef = useRef(0);
+  const translateSpeechRef = useRef(null);
+  const languageRef = useRef(language);
+
+  useEffect(() => {
+    languageRef.current = language;
+  }, [language]);
+
+  const handleFinalTranscript = useCallback((spokenText) => {
+    const cleaned = String(spokenText || '').trim();
+    if (!cleaned) return;
+    if (autoTranslateTimerRef.current) {
+      clearTimeout(autoTranslateTimerRef.current);
+      autoTranslateTimerRef.current = null;
+    }
+    setManualSpeechInput(cleaned);
+    lastAutoTranslatedRef.current = `${languageRef.current}::${cleaned}`;
+    translateSpeechRef.current?.(cleaned);
+  }, []);
 
   const {
     isSupported: sttSupported,
     listening,
+    transcribing,
     setTranscript,
     error: sttError,
     setError: setSttError,
     startListening,
     stopListening,
-  } = useSpeechRecognition(language, setManualSpeechInput);
+  } = useSpeechRecognition(language, setManualSpeechInput, handleFinalTranscript);
 
   const { speaking, ttsError, speak, stop: stopSpeaking } = useSpeechSynthesis();
 
@@ -277,8 +301,8 @@ export function ConversationPage() {
       }
 
       recognizingRef.current = true;
-      setIsRecognizing(true);
       if (!silentNoMatch) {
+        setIsRecognizing(true);
         setUnrecognizedNotice('');
       }
 
@@ -298,7 +322,9 @@ export function ConversationPage() {
         }
       } finally {
         recognizingRef.current = false;
-        setIsRecognizing(false);
+        if (!silentNoMatch) {
+          setIsRecognizing(false);
+        }
       }
     },
     [applyRecognizedLabel, cameraStatus, language]
@@ -338,43 +364,46 @@ export function ConversationPage() {
     speak(signText, language);
   };
 
-  const persistTurn = async (conversationType, recognized, translated, sourceLang, targetLang, msgType) => {
-    const localEntry = {
-      id: `${Date.now()}-${Math.random()}`,
-      conversationType,
-      recognizedText: recognized,
-      translatedText: translated,
-      language: targetLang,
-      timestamp: new Date().toLocaleTimeString(),
-    };
-    setSessionTurns((prev) => [localEntry, ...prev]);
-
-    if (!isAuthenticated) {
-      setBannerVariant('info');
-      setBannerMessage('Turn added to your demo session log (sign in to save history permanently).');
-      return;
-    }
-
-    try {
-      await conversationService.create({
+  const persistTurn = useCallback(
+    async (conversationType, recognized, translated, sourceLang, targetLang, msgType) => {
+      const localEntry = {
+        id: `${Date.now()}-${Math.random()}`,
         conversationType,
-        sourceLanguage: sourceLang,
-        targetLanguage: targetLang,
-        messages: [
-          {
-            messageType: msgType,
-            recognizedText: recognized,
-            translatedText: translated,
-          },
-        ],
-      });
-      setBannerVariant('success');
-      setBannerMessage('Conversation turn saved to your account history.');
-    } catch (err) {
-      setBannerVariant('warning');
-      setBannerMessage(err.message || 'Turn completed locally, but could not save to server.');
-    }
-  };
+        recognizedText: recognized,
+        translatedText: translated,
+        language: targetLang,
+        timestamp: new Date().toLocaleTimeString(),
+      };
+      setSessionTurns((prev) => [localEntry, ...prev]);
+
+      if (!isAuthenticated) {
+        setBannerVariant('info');
+        setBannerMessage('Turn added to your demo session log (sign in to save history permanently).');
+        return;
+      }
+
+      try {
+        await conversationService.create({
+          conversationType,
+          sourceLanguage: sourceLang,
+          targetLanguage: targetLang,
+          messages: [
+            {
+              messageType: msgType,
+              recognizedText: recognized,
+              translatedText: translated,
+            },
+          ],
+        });
+        setBannerVariant('success');
+        setBannerMessage('Conversation turn saved to your account history.');
+      } catch (err) {
+        setBannerVariant('warning');
+        setBannerMessage(err.message || 'Turn completed locally, but could not save to server.');
+      }
+    },
+    [isAuthenticated]
+  );
 
   const handleConfirmAndSaveSignTurn = async () => {
     if (!signText.trim()) return;
@@ -389,10 +418,41 @@ export function ConversationPage() {
     );
   };
 
-  const handleStartMicrophone = () => {
+  const handleStartMicrophone = useCallback(() => {
     setMicModalOpen(false);
     setSttError('');
+    try {
+      localStorage.setItem(MIC_PERMISSION_ACK_KEY, 'true');
+    } catch {
+      // ignore storage failures
+    }
     startListening();
+  }, [setSttError, startListening]);
+
+  const handleMicButtonClick = async () => {
+    let hasConsent = false;
+    try {
+      hasConsent = localStorage.getItem(MIC_PERMISSION_ACK_KEY) === 'true';
+    } catch {
+      // ignore storage failures
+    }
+
+    if (!hasConsent && navigator.permissions?.query) {
+      try {
+        const perm = await navigator.permissions.query({ name: 'microphone' });
+        if (perm?.state === 'granted') {
+          hasConsent = true;
+        }
+      } catch {
+        // ignore unsupported Permissions API query
+      }
+    }
+
+    if (hasConsent) {
+      handleStartMicrophone();
+      return;
+    }
+    setMicModalOpen(true);
   };
 
   const playSignAnimationSequence = useCallback((signs) => {
@@ -422,87 +482,152 @@ export function ConversationPage() {
     return () => clearTimeout(timer);
   }, [avatarAnimating, avatarPaused, avatarMediaStage, activeSignIdx, matchedSigns, advanceSignSequence]);
 
+  const translateSpeechText = useCallback(
+    async (rawText) => {
+      const cleaned = String(rawText || '').trim();
+      if (!cleaned) return;
+
+      const requestId = ++translationRequestIdRef.current;
+      setConfirmedSpeechText(cleaned);
+      setSpeechFallbackMessage('');
+      setSpeechGlossConfidence(null);
+
+      let signs = [];
+      let recognized = false;
+      let displayText = cleaned;
+      let backendNotice = '';
+      let confidence = null;
+
+      try {
+        const response = await fetch('/ml-api/speak-to-sign', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: cleaned, language }),
+        });
+        if (response.ok) {
+          const data = await response.json();
+          if (data?.translated_text && data.translated_text.toLowerCase() !== cleaned.toLowerCase()) {
+            displayText = `${cleaned} → ${data.translated_text}`;
+          }
+          if (typeof data?.confidence === 'number') {
+            confidence = data.confidence;
+          }
+          if (data?.unrecognized_message) {
+            backendNotice = data.unrecognized_message;
+          }
+          if (Array.isArray(data?.signs) && data.signs.length > 0) {
+            signs = data.signs;
+            recognized = true;
+          }
+        }
+      } catch {
+        // fall back to local vocabulary matcher
+      }
+
+      if (requestId !== translationRequestIdRef.current) return;
+
+      if (!recognized && !backendNotice) {
+        const localResult = mapTextToIslSequence(cleaned);
+        signs = localResult.matchedSigns;
+        recognized = localResult.recognized;
+      }
+
+      setConfirmedSpeechText(displayText);
+      setSpeechGlossConfidence(confidence);
+
+      if (!recognized) {
+        setMatchedSigns([]);
+        setAvatarAnimating(false);
+        setSpeechFallbackMessage(
+          backendNotice ||
+            `No supported ISL gesture matched "${cleaned}". Try phrases like "I need water", "I have pain", "Call a doctor", or "Thank you".`
+        );
+        return;
+      }
+
+      if (backendNotice) {
+        setSpeechFallbackMessage(backendNotice);
+      }
+
+      setMatchedSigns(signs);
+      playSignAnimationSequence(signs);
+      await persistTurn(
+        'SPEECH_TO_SIGN',
+        cleaned,
+        signs
+          .map((s) => {
+            const label = s.english || getSignPhraseForLanguage(s, language);
+            return s.gloss.toLowerCase() === String(label).toLowerCase()
+              ? s.gloss
+              : `${s.gloss} (${label})`;
+          })
+          .join(' → '),
+        language,
+        'ISL',
+        'SPEECH_INPUT'
+      );
+    },
+    [language, persistTurn, playSignAnimationSequence]
+  );
+
+  useEffect(() => {
+    translateSpeechRef.current = translateSpeechText;
+  }, [translateSpeechText]);
+
+  useEffect(() => {
+    if (autoTranslateTimerRef.current) {
+      clearTimeout(autoTranslateTimerRef.current);
+      autoTranslateTimerRef.current = null;
+    }
+    if (mode !== 'speech-to-sign' || listening || transcribing) {
+      return undefined;
+    }
+    const cleaned = manualSpeechInput.trim();
+    if (!cleaned) {
+      return undefined;
+    }
+    const translationKey = `${language}::${cleaned}`;
+    if (lastAutoTranslatedRef.current === translationKey) {
+      return undefined;
+    }
+
+    autoTranslateTimerRef.current = setTimeout(() => {
+      autoTranslateTimerRef.current = null;
+      lastAutoTranslatedRef.current = translationKey;
+      translateSpeechText(cleaned);
+    }, 800);
+
+    return () => {
+      if (autoTranslateTimerRef.current) {
+        clearTimeout(autoTranslateTimerRef.current);
+        autoTranslateTimerRef.current = null;
+      }
+    };
+  }, [mode, listening, transcribing, manualSpeechInput, language, translateSpeechText]);
+
   const handleTranslateSpeechToSign = async (event) => {
     event?.preventDefault();
     const cleaned = manualSpeechInput.trim();
     if (!cleaned) return;
-
-    setConfirmedSpeechText(cleaned);
-    setSpeechFallbackMessage('');
-    setSpeechGlossConfidence(null);
-
-    let signs = [];
-    let recognized = false;
-    let displayText = cleaned;
-    let backendNotice = '';
-    let confidence = null;
-
-    try {
-      const response = await fetch('/ml-api/speak-to-sign', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: cleaned, language }),
-      });
-      if (response.ok) {
-        const data = await response.json();
-        if (data?.translated_text && data.translated_text.toLowerCase() !== cleaned.toLowerCase()) {
-          displayText = `${cleaned} → ${data.translated_text}`;
-        }
-        if (typeof data?.confidence === 'number') {
-          confidence = data.confidence;
-        }
-        if (data?.unrecognized_message) {
-          backendNotice = data.unrecognized_message;
-        }
-        if (Array.isArray(data?.signs) && data.signs.length > 0) {
-          signs = data.signs;
-          recognized = true;
-        }
-      }
-    } catch {
-      // fall back to local vocabulary matcher
+    if (autoTranslateTimerRef.current) {
+      clearTimeout(autoTranslateTimerRef.current);
+      autoTranslateTimerRef.current = null;
     }
+    lastAutoTranslatedRef.current = `${language}::${cleaned}`;
+    await translateSpeechText(cleaned);
+  };
 
-    if (!recognized && !backendNotice) {
-      const localResult = mapTextToIslSequence(cleaned);
-      signs = localResult.matchedSigns;
-      recognized = localResult.recognized;
+  const handleSamplePhraseClick = (phrase) => {
+    const cleaned = String(phrase || '').trim();
+    if (autoTranslateTimerRef.current) {
+      clearTimeout(autoTranslateTimerRef.current);
+      autoTranslateTimerRef.current = null;
     }
-
-    setConfirmedSpeechText(displayText);
-    setSpeechGlossConfidence(confidence);
-
-    if (!recognized) {
-      setMatchedSigns([]);
-      setAvatarAnimating(false);
-      setSpeechFallbackMessage(
-        backendNotice ||
-          `No supported ISL gesture matched "${cleaned}". Try phrases like "I need water", "I have pain", "Call a doctor", or "Thank you".`
-      );
-      return;
+    setManualSpeechInput(phrase);
+    if (cleaned) {
+      lastAutoTranslatedRef.current = `${language}::${cleaned}`;
+      translateSpeechText(cleaned);
     }
-
-    if (backendNotice) {
-      setSpeechFallbackMessage(backendNotice);
-    }
-
-    setMatchedSigns(signs);
-    playSignAnimationSequence(signs);
-    await persistTurn(
-      'SPEECH_TO_SIGN',
-      cleaned,
-      signs
-        .map((s) => {
-          const label = s.english || getSignPhraseForLanguage(s, language);
-          return s.gloss.toLowerCase() === String(label).toLowerCase()
-            ? s.gloss
-            : `${s.gloss} (${label})`;
-        })
-        .join(' → '),
-      language,
-      'ISL',
-      'SPEECH_INPUT'
-    );
   };
 
   const cameraBadge =
@@ -514,15 +639,38 @@ export function ConversationPage() {
 
   const micBadge = listening
     ? { state: 'active', label: 'Microphone Listening', icon: Mic }
-    : !sttSupported
-      ? { state: 'warn', label: 'Speech API Unavailable (Manual Input Ready)', icon: MicOff }
-      : sttError
-        ? { state: 'warn', label: 'Microphone Issue', icon: MicOff }
-        : { state: 'off', label: 'Microphone Standby', icon: Mic };
+    : transcribing
+      ? { state: 'active', label: 'Transcribing Speech...', icon: Mic }
+      : !sttSupported
+        ? { state: 'warn', label: 'Speech API Unavailable (Manual Input Ready)', icon: MicOff }
+        : sttError
+          ? { state: 'warn', label: 'Microphone Issue', icon: MicOff }
+          : { state: 'off', label: 'Microphone Standby', icon: Mic };
 
   const speakerBadge = speaking
     ? { state: 'active', label: 'Voice Output Speaking', icon: Volume2 }
     : { state: 'off', label: 'Voice Output Ready', icon: VolumeX };
+
+  const languageSelector = (
+    <div className="d-flex flex-wrap align-items-center gap-2">
+      <label htmlFor="conv-language" className="fw-semibold small mb-0">
+        Language:
+      </label>
+      <select
+        id="conv-language"
+        className="form-select sb-input"
+        style={{ width: 'auto', minWidth: '180px' }}
+        value={language}
+        onChange={(e) => setLanguage(e.target.value)}
+      >
+        {SUPPORTED_LANGUAGES.map((lang) => (
+          <option key={lang.value} value={lang.value}>
+            {lang.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
 
   return (
     <div className="d-flex flex-column gap-4">
@@ -536,24 +684,7 @@ export function ConversationPage() {
             </p>
           </div>
 
-          <div className="d-flex flex-wrap align-items-center gap-2">
-            <label htmlFor="conv-language" className="fw-semibold small mb-0">
-              Language:
-            </label>
-            <select
-              id="conv-language"
-              className="form-select sb-input"
-              style={{ width: 'auto', minWidth: '180px' }}
-              value={language}
-              onChange={(e) => setLanguage(e.target.value)}
-            >
-              {SUPPORTED_LANGUAGES.map((lang) => (
-                <option key={lang.value} value={lang.value}>
-                  {lang.label}
-                </option>
-              ))}
-            </select>
-          </div>
+          {mode !== 'speech-to-sign' && languageSelector}
         </div>
 
         <div className="d-flex flex-wrap justify-content-between align-items-center gap-3">
@@ -662,7 +793,26 @@ export function ConversationPage() {
                       onClick={() => handleRecognizeSign()}
                     >
                       <Hand size={18} aria-hidden="true" />
-                      {isRecognizing ? 'Recognizing...' : 'Recognize Current Sign'}
+                      <span style={{ display: 'inline-grid', placeItems: 'center' }}>
+                        <span
+                          style={{
+                            gridArea: '1 / 1',
+                            visibility: isRecognizing ? 'hidden' : 'visible',
+                          }}
+                          aria-hidden={isRecognizing}
+                        >
+                          Recognize Current Sign
+                        </span>
+                        <span
+                          style={{
+                            gridArea: '1 / 1',
+                            visibility: isRecognizing ? 'visible' : 'hidden',
+                          }}
+                          aria-hidden={!isRecognizing}
+                        >
+                          Recognizing...
+                        </span>
+                      </span>
                     </button>
                     <button
                       type="button"
@@ -796,9 +946,12 @@ export function ConversationPage() {
         <div className="row g-4">
           <div className="col-lg-6">
             <section className="sb-card p-4 h-100 d-flex flex-column gap-3" aria-labelledby="speech-input-title">
-              <h2 id="speech-input-title" className="h5 fw-bold mb-0">
-                1. Speech Input or Manual Text
-              </h2>
+              <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <h2 id="speech-input-title" className="h5 fw-bold mb-0">
+                  1. Speech Input or Manual Text
+                </h2>
+                {languageSelector}
+              </div>
 
               <AlertBanner variant="warning" message={sttError} onClose={() => setSttError('')} />
               <AlertBanner
@@ -812,10 +965,11 @@ export function ConversationPage() {
                   <button
                     type="button"
                     className="btn btn-primary sb-btn"
-                    onClick={() => setMicModalOpen(true)}
+                    disabled={transcribing}
+                    onClick={handleMicButtonClick}
                   >
                     <Mic size={18} aria-hidden="true" />
-                    Start Speaking ({language})
+                    {transcribing ? 'Transcribing...' : `Start Speaking (${language})`}
                   </button>
                 ) : (
                   <button
@@ -832,10 +986,17 @@ export function ConversationPage() {
                   type="button"
                   className="btn btn-outline-secondary sb-btn"
                   onClick={() => {
+                    if (autoTranslateTimerRef.current) {
+                      clearTimeout(autoTranslateTimerRef.current);
+                      autoTranslateTimerRef.current = null;
+                    }
+                    translationRequestIdRef.current += 1;
+                    lastAutoTranslatedRef.current = '';
                     setTranscript('');
                     setManualSpeechInput('');
                     setConfirmedSpeechText('');
                     setMatchedSigns([]);
+                    setAvatarAnimating(false);
                     setSpeechFallbackMessage('');
                   }}
                 >
@@ -847,7 +1008,7 @@ export function ConversationPage() {
               <form onSubmit={handleTranslateSpeechToSign} className="d-flex flex-column gap-3">
                 <div>
                   <label htmlFor="speech-text-input" className="form-label fw-semibold">
-                    Confirm or type phrase (fallback if microphone is unavailable)
+                    Speak, dictate, or type phrase (translates automatically to ISL sign)
                   </label>
                   <textarea
                     id="speech-text-input"
@@ -881,7 +1042,7 @@ export function ConversationPage() {
                         key={sign.id}
                         type="button"
                         className="btn btn-sm btn-outline-primary rounded-pill px-3 py-2"
-                        onClick={() => setManualSpeechInput(phrase)}
+                        onClick={() => handleSamplePhraseClick(phrase)}
                       >
                         {phrase}
                       </button>

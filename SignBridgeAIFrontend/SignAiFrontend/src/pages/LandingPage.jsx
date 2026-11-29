@@ -230,7 +230,7 @@ export function LandingPage() {
       </section>
 
       {/* Real-World Healthcare (Inspired by public/5.png) */}
-      <RevealOnScroll>
+      {/* <RevealOnScroll>
         <section
           className="sb-card p-4 p-lg-5"
           aria-labelledby="impact-heading"
@@ -303,7 +303,7 @@ export function LandingPage() {
             </div>
           </div>
         </section>
-      </RevealOnScroll>
+      </RevealOnScroll> */}
 
       {/* Simple 3-Step Onboarding Showcase (Inspired by public/4.png) */}
       <RevealOnScroll delayMs={80}>

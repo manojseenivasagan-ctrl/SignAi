@@ -3,7 +3,11 @@ import { getSpeechLangCode } from '../constants/languages';
 
 const ML_API_BASE_URL = (import.meta.env.VITE_ML_API_URL || '/ml-api').replace(/\/$/, '');
 
-export function useSpeechRecognition(languageName = 'English', onTranscript = null) {
+export function useSpeechRecognition(
+  languageName = 'English',
+  onTranscript = null,
+  onFinalTranscript = null
+) {
   const SpeechRecognitionImpl =
     typeof window !== 'undefined'
       ? window.SpeechRecognition || window.webkitSpeechRecognition
@@ -16,12 +20,22 @@ export function useSpeechRecognition(languageName = 'English', onTranscript = nu
 
   const isSupported = Boolean(SpeechRecognitionImpl) || canRecordAudio;
   const [listening, setListening] = useState(false);
+  const [transcribing, setTranscribing] = useState(false);
   const [transcript, setTranscript] = useState('');
   const [error, setError] = useState('');
   const recognitionRef = useRef(null);
   const mediaRecorderRef = useRef(null);
   const mediaStreamRef = useRef(null);
   const audioChunksRef = useRef([]);
+  const latestTranscriptRef = useRef('');
+  const fallingBackToWhisperRef = useRef(false);
+  const onTranscriptRef = useRef(onTranscript);
+  const onFinalTranscriptRef = useRef(onFinalTranscript);
+
+  useEffect(() => {
+    onTranscriptRef.current = onTranscript;
+    onFinalTranscriptRef.current = onFinalTranscript;
+  }, [onTranscript, onFinalTranscript]);
 
   const stopWhisperRecording = useCallback(() => {
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
@@ -82,6 +96,7 @@ export function useSpeechRecognition(languageName = 'English', onTranscript = nu
         formData.append('file', blob, 'speech.webm');
         formData.append('language', languageName);
 
+        setTranscribing(true);
         try {
           const response = await fetch(`${ML_API_BASE_URL}/stt`, {
             method: 'POST',
@@ -94,12 +109,15 @@ export function useSpeechRecognition(languageName = 'English', onTranscript = nu
           const cleaned = String(data?.text || '').trim();
           if (cleaned) {
             setTranscript(cleaned);
-            if (onTranscript) onTranscript(cleaned);
+            onTranscriptRef.current?.(cleaned);
+            onFinalTranscriptRef.current?.(cleaned);
           } else {
             setError('No speech was detected. Please speak clearly or type below.');
           }
         } catch (err) {
           setError(err.message || 'Speech transcription failed. Please type manually.');
+        } finally {
+          setTranscribing(false);
         }
       };
 
@@ -111,9 +129,12 @@ export function useSpeechRecognition(languageName = 'English', onTranscript = nu
       setListening(false);
       return false;
     }
-  }, [canRecordAudio, languageName, onTranscript]);
+  }, [canRecordAudio, languageName]);
 
   const startListening = useCallback(() => {
+    latestTranscriptRef.current = '';
+    fallingBackToWhisperRef.current = false;
+
     if (!SpeechRecognitionImpl) {
       startWhisperRecording();
       return true;
@@ -136,10 +157,9 @@ export function useSpeechRecognition(languageName = 'English', onTranscript = nu
         combined += event.results[i][0].transcript;
       }
       const cleaned = combined.trim();
+      latestTranscriptRef.current = cleaned;
       setTranscript(cleaned);
-      if (onTranscript) {
-        onTranscript(cleaned);
-      }
+      onTranscriptRef.current?.(cleaned);
     };
 
     recognition.onerror = (event) => {
@@ -148,6 +168,7 @@ export function useSpeechRecognition(languageName = 'English', onTranscript = nu
         setListening(false);
       } else if (event.error === 'network') {
         // Fallback to local Whisper STT if browser speech service is unreachable
+        fallingBackToWhisperRef.current = true;
         recognitionRef.current = null;
         startWhisperRecording();
       } else if (event.error === 'no-speech') {
@@ -161,6 +182,9 @@ export function useSpeechRecognition(languageName = 'English', onTranscript = nu
 
     recognition.onend = () => {
       setListening(false);
+      if (!fallingBackToWhisperRef.current && latestTranscriptRef.current) {
+        onFinalTranscriptRef.current?.(latestTranscriptRef.current);
+      }
     };
 
     recognitionRef.current = recognition;
@@ -168,13 +192,15 @@ export function useSpeechRecognition(languageName = 'English', onTranscript = nu
       recognition.start();
       return true;
     } catch {
+      fallingBackToWhisperRef.current = true;
       return startWhisperRecording();
     }
-  }, [SpeechRecognitionImpl, languageName, onTranscript, startWhisperRecording]);
+  }, [SpeechRecognitionImpl, languageName, startWhisperRecording]);
 
   return {
     isSupported,
     listening,
+    transcribing,
     transcript,
     setTranscript,
     error,

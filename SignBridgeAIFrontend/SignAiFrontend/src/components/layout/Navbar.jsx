@@ -231,7 +231,6 @@ export function Navbar() {
               ) : (
                 <>
                   <button type="button" className="btn btn-outline-primary sb-btn" onClick={handleTryDemo}>
-                    <Sparkles size={18} aria-hidden="true" />
                     Try Demo
                   </button>
                   <Link

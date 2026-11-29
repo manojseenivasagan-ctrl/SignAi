@@ -142,7 +142,6 @@ export function DashboardPage() {
                   className="btn btn-light sb-btn border"
                   onClick={() => startConversation('sign-to-speech')}
                 >
-                  <Sparkles size={18} aria-hidden="true" />
                   Try Demo
                 </button>
               </>
@@ -246,7 +245,6 @@ export function DashboardPage() {
 
         {!isAuthenticated ? (
           <div className="p-4 rounded-4 text-center" style={{ backgroundColor: 'var(--sb-surface-muted)' }}>
-            <Sparkles size={24} className="text-primary mb-2" aria-hidden="true" />
             <p className="fw-semibold mb-1">Sign in to save conversation history</p>
             <p className="small text-muted mb-3">
               You can use Sign-to-Speech and Speech-to-Sign freely right now, or create an account

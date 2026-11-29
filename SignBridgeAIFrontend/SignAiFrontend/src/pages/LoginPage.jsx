@@ -1,51 +1,52 @@
-import { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowRight, Sparkles } from 'lucide-react';
-import { AlertBanner } from '../components/common/AlertBanner';
-import { BrandLogo } from '../components/common/BrandLogo';
-import { FormField } from '../components/common/FormField';
-import { PasswordInput } from '../components/common/PasswordInput';
-import { useAuth } from '../context/authContextInstance';
+import { useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { ArrowRight, Sparkles } from "lucide-react";
+import { AlertBanner } from "../components/common/AlertBanner";
+import { BrandLogo } from "../components/common/BrandLogo";
+import { FormField } from "../components/common/FormField";
+import { PasswordInput } from "../components/common/PasswordInput";
+import { useAuth } from "../context/authContextInstance";
 
 export function LoginPage() {
   const { login, enterDemoMode } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const redirectTarget = location.state?.from || '/dashboard';
+  const redirectTarget = location.state?.from || "/dashboard";
 
   const [form, setForm] = useState({
-    email: '',
-    password: '',
+    email: "",
+    password: "",
     rememberMe: false,
   });
   const [fieldErrors, setFieldErrors] = useState({});
-  const [serverError, setServerError] = useState('');
+  const [serverError, setServerError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   const handleChange = (field) => (event) => {
-    const value = field === 'rememberMe' ? event.target.checked : event.target.value;
+    const value =
+      field === "rememberMe" ? event.target.checked : event.target.value;
     setForm((prev) => ({ ...prev, [field]: value }));
-    setFieldErrors((prev) => ({ ...prev, [field]: '' }));
-    setServerError('');
+    setFieldErrors((prev) => ({ ...prev, [field]: "" }));
+    setServerError("");
   };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
     const errors = {};
-    if (!form.email.trim()) errors.email = 'Please enter your email address.';
-    if (!form.password) errors.password = 'Please enter your password.';
+    if (!form.email.trim()) errors.email = "Please enter your email address.";
+    if (!form.password) errors.password = "Please enter your password.";
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
       return;
     }
 
     setSubmitting(true);
-    setServerError('');
+    setServerError("");
     try {
       await login(form);
       navigate(redirectTarget, { replace: true });
     } catch (err) {
-      setServerError(err.message || 'Invalid email or password.');
+      setServerError(err.message || "Invalid email or password.");
       if (err.fieldErrors) {
         setFieldErrors(err.fieldErrors);
       }
@@ -56,7 +57,7 @@ export function LoginPage() {
 
   const handleTryDemo = () => {
     enterDemoMode();
-    navigate('/conversation');
+    navigate("/conversation");
   };
 
   return (
@@ -69,11 +70,16 @@ export function LoginPage() {
             </div>
             <h1 className="h3 fw-bold mb-1">Welcome Back</h1>
             <p className="text-muted small mb-0">
-              Sign in to access your profile, preferences, and conversation history.
+              Sign in to access your profile, preferences, and conversation
+              history.
             </p>
           </div>
 
-          <AlertBanner variant="danger" message={serverError} onClose={() => setServerError('')} />
+          <AlertBanner
+            variant="danger"
+            message={serverError}
+            onClose={() => setServerError("")}
+          />
 
           <form onSubmit={handleSubmit} noValidate>
             <FormField
@@ -81,7 +87,7 @@ export function LoginPage() {
               label="Email address"
               type="email"
               value={form.email}
-              onChange={handleChange('email')}
+              onChange={handleChange("email")}
               error={fieldErrors.email}
               placeholder="you@example.com"
               autoComplete="email"
@@ -92,7 +98,7 @@ export function LoginPage() {
               id="login-password"
               label="Password"
               value={form.password}
-              onChange={handleChange('password')}
+              onChange={handleChange("password")}
               error={fieldErrors.password}
               placeholder="Enter your password"
               autoComplete="current-password"
@@ -106,9 +112,12 @@ export function LoginPage() {
                   type="checkbox"
                   className="form-check-input"
                   checked={form.rememberMe}
-                  onChange={handleChange('rememberMe')}
+                  onChange={handleChange("rememberMe")}
                 />
-                <label htmlFor="login-remember" className="form-check-label small">
+                <label
+                  htmlFor="login-remember"
+                  className="form-check-label small"
+                >
                   Remember me (30 days)
                 </label>
               </div>
@@ -117,8 +126,12 @@ export function LoginPage() {
               </Link>
             </div>
 
-            <button type="submit" className="btn btn-primary sb-btn w-100 mb-3" disabled={submitting}>
-              {submitting ? 'Signing In...' : 'Log In'}
+            <button
+              type="submit"
+              className="btn btn-primary sb-btn w-100 mb-3"
+              disabled={submitting}
+            >
+              {submitting ? "Signing In..." : "Log In"}
               {!submitting && <ArrowRight size={18} aria-hidden="true" />}
             </button>
           </form>
@@ -128,12 +141,11 @@ export function LoginPage() {
             className="btn btn-outline-primary sb-btn w-100 mb-3"
             onClick={handleTryDemo}
           >
-            <Sparkles size={18} aria-hidden="true" />
             Try Demo Without Login
           </button>
 
           <p className="text-center text-muted small mb-0">
-            New to SignBridge AI?{' '}
+            New to SignBridge AI?{" "}
             <Link to="/signup" className="fw-semibold">
               Create an account
             </Link>

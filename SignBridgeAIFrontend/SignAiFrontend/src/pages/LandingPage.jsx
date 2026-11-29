@@ -1,4 +1,4 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
   Camera,
@@ -8,17 +8,17 @@ import {
   Mic,
   ShieldCheck,
   Sparkles,
-} from 'lucide-react';
-import { AccessibilityToolbar } from '../components/accessibility/AccessibilityToolbar';
-import { BrandLogo } from '../components/common/BrandLogo';
-import { RevealOnScroll } from '../components/common/RevealOnScroll';
-import { useAuth } from '../context/authContextInstance';
+} from "lucide-react";
+import { AccessibilityToolbar } from "../components/accessibility/AccessibilityToolbar";
+import { BrandLogo } from "../components/common/BrandLogo";
+import { RevealOnScroll } from "../components/common/RevealOnScroll";
+import { useAuth } from "../context/authContextInstance";
 
 export function LandingPage() {
   const { isAuthenticated, enterDemoMode } = useAuth();
   const navigate = useNavigate();
 
-  const handleTryDemo = (mode = 'sign-to-speech') => {
+  const handleTryDemo = (mode = "sign-to-speech") => {
     enterDemoMode();
     navigate(`/conversation?mode=${mode}`);
   };
@@ -35,7 +35,10 @@ export function LandingPage() {
       </div>
 
       {/* Hero Section (Inspired by public/1.png) */}
-      <section className="sb-hero-panel p-4 p-lg-5" aria-labelledby="hero-heading">
+      <section
+        className="sb-hero-panel p-4 p-lg-5"
+        aria-labelledby="hero-heading"
+      >
         <div className="row align-items-center g-4 g-lg-5">
           <div className="col-lg-6">
             <div className="mb-3">
@@ -47,28 +50,33 @@ export function LandingPage() {
             </h1>
 
             <p className="lead text-muted mb-4">
-              A simple, two-way communication platform translating{' '}
-              <strong>Sign Language ⇄ Voice &amp; Text</strong> in real time for hospitals,
-              pharmacies, classrooms, and everyday life.
+              A simple, two-way communication platform translating{" "}
+              <strong>Sign Language ⇄ Voice &amp; Text</strong> in real time for
+              hospitals, pharmacies, classrooms, and everyday life.
             </p>
 
             <div className="d-flex flex-wrap gap-3 mb-3">
               <button
                 type="button"
                 className="btn btn-primary btn-lg sb-btn px-4"
-                onClick={() => handleTryDemo('sign-to-speech')}
+                onClick={() => handleTryDemo("sign-to-speech")}
               >
-                <Sparkles size={20} aria-hidden="true" />
                 Try Live Demo
               </button>
 
               {isAuthenticated ? (
-                <Link to="/dashboard" className="btn btn-outline-primary btn-lg sb-btn px-4">
+                <Link
+                  to="/dashboard"
+                  className="btn btn-outline-primary btn-lg sb-btn px-4"
+                >
                   Open Dashboard
                   <ArrowRight size={20} aria-hidden="true" />
                 </Link>
               ) : (
-                <Link to="/signup" className="btn btn-outline-primary btn-lg sb-btn px-4">
+                <Link
+                  to="/signup"
+                  className="btn btn-outline-primary btn-lg sb-btn px-4"
+                >
                   Create Free Account
                   <ArrowRight size={20} aria-hidden="true" />
                 </Link>
@@ -77,10 +85,10 @@ export function LandingPage() {
 
             {!isAuthenticated && (
               <p className="small text-muted mb-0">
-                Already registered?{' '}
+                Already registered?{" "}
                 <Link to="/login" className="fw-semibold">
                   Log in to your profile
-                </Link>{' '}
+                </Link>{" "}
                 · Or test immediately with <strong>Try Live Demo</strong>.
               </p>
             )}
@@ -121,7 +129,8 @@ export function LandingPage() {
                     Sign to Speech
                   </span>
                   <p className="text-muted mb-0">
-                    Convert Indian Sign Language into clear text and spoken audio in your preferred language.
+                    Convert Indian Sign Language into clear text and spoken
+                    audio in your preferred language.
                   </p>
                 </div>
 
@@ -133,19 +142,29 @@ export function LandingPage() {
 
                 <ul className="list-unstyled small text-muted mb-0 d-flex flex-column gap-1">
                   <li className="d-flex align-items-center gap-2">
-                    <CheckCircle2 size={16} className="text-primary flex-shrink-0" aria-hidden="true" />
-                    Live camera preview with one-tap sign confirmation &amp; editing
+                    <CheckCircle2
+                      size={16}
+                      className="text-primary flex-shrink-0"
+                      aria-hidden="true"
+                    />
+                    Live camera preview with one-tap sign confirmation &amp;
+                    editing
                   </li>
                   <li className="d-flex align-items-center gap-2">
-                    <CheckCircle2 size={16} className="text-primary flex-shrink-0" aria-hidden="true" />
-                    Instant voice output + visual captions (works without audio too)
+                    <CheckCircle2
+                      size={16}
+                      className="text-primary flex-shrink-0"
+                      aria-hidden="true"
+                    />
+                    Instant voice output + visual captions (works without audio
+                    too)
                   </li>
                 </ul>
 
                 <button
                   type="button"
                   className="btn btn-primary sb-btn mt-auto"
-                  onClick={() => handleTryDemo('sign-to-speech')}
+                  onClick={() => handleTryDemo("sign-to-speech")}
                 >
                   Try Sign to Speech
                   <ArrowRight size={18} aria-hidden="true" />
@@ -165,7 +184,8 @@ export function LandingPage() {
                     Speech to Sign
                   </span>
                   <p className="text-muted mb-0">
-                    Convert spoken or typed sentences into clear animated sign language sequences.
+                    Convert spoken or typed sentences into clear animated sign
+                    language sequences.
                   </p>
                 </div>
 
@@ -177,11 +197,20 @@ export function LandingPage() {
 
                 <ul className="list-unstyled small text-muted mb-0 d-flex flex-column gap-1">
                   <li className="d-flex align-items-center gap-2">
-                    <CheckCircle2 size={16} className="text-primary flex-shrink-0" aria-hidden="true" />
-                    Supports English &amp; Tamil speech input with manual text fallback
+                    <CheckCircle2
+                      size={16}
+                      className="text-primary flex-shrink-0"
+                      aria-hidden="true"
+                    />
+                    Supports English &amp; Tamil speech input with manual text
+                    fallback
                   </li>
                   <li className="d-flex align-items-center gap-2">
-                    <CheckCircle2 size={16} className="text-primary flex-shrink-0" aria-hidden="true" />
+                    <CheckCircle2
+                      size={16}
+                      className="text-primary flex-shrink-0"
+                      aria-hidden="true"
+                    />
                     Clear animated ISL avatar with replay controls
                   </li>
                 </ul>
@@ -189,7 +218,7 @@ export function LandingPage() {
                 <button
                   type="button"
                   className="btn btn-outline-primary sb-btn mt-auto"
-                  onClick={() => handleTryDemo('speech-to-sign')}
+                  onClick={() => handleTryDemo("speech-to-sign")}
                 >
                   Try Speech to Sign
                   <ArrowRight size={18} aria-hidden="true" />
@@ -202,7 +231,10 @@ export function LandingPage() {
 
       {/* Real-World Healthcare (Inspired by public/5.png) */}
       <RevealOnScroll>
-        <section className="sb-card p-4 p-lg-5" aria-labelledby="impact-heading">
+        <section
+          className="sb-card p-4 p-lg-5"
+          aria-labelledby="impact-heading"
+        >
           <div className="row align-items-center g-4">
             <div className="col-lg-6">
               <span className="sb-pill-badge mb-2">
@@ -213,35 +245,49 @@ export function LandingPage() {
                 Seamless communication in healthcare &amp; daily life
               </h2>
               <p className="text-muted mb-3">
-                Whether explaining symptoms at a hospital desk, asking for medicine at a pharmacy, or
-                setting your personal accessibility preferences in seconds, SignBridge AI keeps both
-                speakers comfortable and understood.
+                Whether explaining symptoms at a hospital desk, asking for
+                medicine at a pharmacy, or setting your personal accessibility
+                preferences in seconds, SignBridge AI keeps both speakers
+                comfortable and understood.
               </p>
 
               <div className="d-flex flex-column gap-2 mb-4 small">
                 <div className="d-flex align-items-center gap-2">
-                  <ShieldCheck size={18} className="text-primary flex-shrink-0" aria-hidden="true" />
+                  <ShieldCheck
+                    size={18}
+                    className="text-primary flex-shrink-0"
+                    aria-hidden="true"
+                  />
                   <span>
-                    <strong>Privacy-first:</strong> Camera video &amp; mic audio stay on your device
+                    <strong>Privacy-first:</strong> Camera video &amp; mic audio
+                    stay on your device
                   </span>
                 </div>
                 <div className="d-flex align-items-center gap-2">
-                  <Captions size={18} className="text-primary flex-shrink-0" aria-hidden="true" />
+                  <Captions
+                    size={18}
+                    className="text-primary flex-shrink-0"
+                    aria-hidden="true"
+                  />
                   <span>
-                    <strong>Accessible by default:</strong> Large touch targets, high contrast &amp; scalable text
+                    <strong>Accessible by default:</strong> Large touch targets,
+                    high contrast &amp; scalable text
                   </span>
                 </div>
               </div>
 
               <div className="d-flex flex-wrap gap-2">
-                <Link to={isAuthenticated ? '/dashboard' : '/signup'} className="btn btn-primary sb-btn">
-                  {isAuthenticated ? 'Go to Dashboard' : 'Get Started Free'}
+                <Link
+                  to={isAuthenticated ? "/dashboard" : "/signup"}
+                  className="btn btn-primary sb-btn"
+                >
+                  {isAuthenticated ? "Go to Dashboard" : "Get Started Free"}
                   <ArrowRight size={18} aria-hidden="true" />
                 </Link>
                 <button
                   type="button"
                   className="btn btn-outline-primary sb-btn"
-                  onClick={() => handleTryDemo('sign-to-speech')}
+                  onClick={() => handleTryDemo("sign-to-speech")}
                 >
                   Launch Demo
                 </button>
@@ -261,7 +307,10 @@ export function LandingPage() {
 
       {/* Simple 3-Step Onboarding Showcase (Inspired by public/4.png) */}
       <RevealOnScroll delayMs={80}>
-        <section className="sb-card p-4 p-lg-5" aria-labelledby="onboarding-heading">
+        <section
+          className="sb-card p-4 p-lg-5"
+          aria-labelledby="onboarding-heading"
+        >
           <div className="row align-items-center g-4 g-lg-5">
             <div className="col-lg-6 order-2 order-lg-1">
               <img
@@ -273,15 +322,14 @@ export function LandingPage() {
 
             <div className="col-lg-6 order-1 order-lg-2">
               <span className="sb-pill-badge mb-2">
-                <Sparkles size={15} aria-hidden="true" />
                 Ready in Under a Minute
               </span>
               <h2 id="onboarding-heading" className="h3 fw-bold mb-3">
                 Personalized setup in 3 simple steps
               </h2>
               <p className="text-muted mb-4">
-                Every user starts with a clean, guided setup tailored to how they prefer to
-                communicate—on mobile or desktop.
+                Every user starts with a clean, guided setup tailored to how
+                they prefer to communicate—on mobile or desktop.
               </p>
 
               <ol className="list-unstyled d-flex flex-column gap-3 mb-4">
@@ -289,27 +337,38 @@ export function LandingPage() {
                   <span className="sb-step-circle active flex-shrink-0">1</span>
                   <div>
                     <div className="fw-bold">Account</div>
-                    <div className="small text-muted">Sign up with name, email, and BCrypt-secured password.</div>
+                    <div className="small text-muted">
+                      Sign up with name, email, and BCrypt-secured password.
+                    </div>
                   </div>
                 </li>
                 <li className="d-flex align-items-start gap-3">
                   <span className="sb-step-circle active flex-shrink-0">2</span>
                   <div>
                     <div className="fw-bold">Profile</div>
-                    <div className="small text-muted">Choose Deaf / Hard-of-Hearing or Hearing User.</div>
+                    <div className="small text-muted">
+                      Choose Deaf / Hard-of-Hearing or Hearing User.
+                    </div>
                   </div>
                 </li>
                 <li className="d-flex align-items-start gap-3">
                   <span className="sb-step-circle active flex-shrink-0">3</span>
                   <div>
                     <div className="fw-bold">Preferences</div>
-                    <div className="small text-muted">Pick Tamil, English, Hindi, or Telugu and live captions.</div>
+                    <div className="small text-muted">
+                      Pick Tamil, English, Hindi, or Telugu and live captions.
+                    </div>
                   </div>
                 </li>
               </ol>
 
-              <Link to={isAuthenticated ? '/preferences' : '/signup'} className="btn btn-primary sb-btn">
-                {isAuthenticated ? 'Review Your Preferences' : 'Create Your Account'}
+              <Link
+                to={isAuthenticated ? "/preferences" : "/signup"}
+                className="btn btn-primary sb-btn"
+              >
+                {isAuthenticated
+                  ? "Review Your Preferences"
+                  : "Create Your Account"}
                 <ArrowRight size={18} aria-hidden="true" />
               </Link>
             </div>

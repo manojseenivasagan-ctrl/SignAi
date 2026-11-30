@@ -345,7 +345,11 @@ export function ConversationPage() {
 
     const runLoop = async () => {
       if (cancelled) return;
-      await handleRecognizeSign(null, { silentNoMatch: true });
+      try {
+        await handleRecognizeSign(null, { silentNoMatch: true });
+      } catch {
+        // keep continuous loop alive
+      }
       if (!cancelled) {
         timerId = setTimeout(runLoop, 150);
       }
@@ -742,6 +746,14 @@ export function ConversationPage() {
                   muted
                   className={`sb-camera-video ${cameraStatus === 'active' ? 'd-block' : 'd-none'}`}
                 />
+                {cameraStatus === 'active' && autoDetect && (
+                  <span
+                    className="badge rounded-pill text-bg-success position-absolute top-0 start-0 m-3 px-3 py-2"
+                    style={{ zIndex: 2 }}
+                  >
+                    ● Live Continuous Prediction
+                  </span>
+                )}
                 {cameraStatus !== 'active' && (
                   <div className="text-center text-white p-4">
                     <Camera size={38} className="mb-2 opacity-75" aria-hidden="true" />

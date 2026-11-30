@@ -22,6 +22,7 @@ Thumbs.db
 .venv/
 __pycache__/
 *.pyc
+.ultralytics/
 
 # Large model weights (>100MB GitHub limit)
 weights.pt

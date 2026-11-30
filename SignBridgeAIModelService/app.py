@@ -10,6 +10,11 @@ os.environ.setdefault("OMP_NUM_THREADS", "2")
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "2")
 os.environ.setdefault("MKL_NUM_THREADS", "2")
 
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+ROOT_DIR = os.path.dirname(BASE_DIR)
+
+os.environ.setdefault("YOLO_CONFIG_DIR", os.path.join(BASE_DIR, ".ultralytics"))
+
 import torch
 import yaml
 from deep_translator import GoogleTranslator
@@ -17,12 +22,8 @@ from flask import Flask, jsonify, request, send_file
 from flask_cors import CORS
 from gtts import gTTS
 from PIL import Image
-from rfdetr import RFDETRSmall
 
 torch.set_num_threads(2)
-
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-ROOT_DIR = os.path.dirname(BASE_DIR)
 
 WEIGHTS_PATH = os.path.abspath(os.environ.get("WEIGHTS_PATH", os.path.join(ROOT_DIR, "weights.pt")))
 DATA_YAML_PATH = os.path.abspath(os.environ.get("DATA_YAML_PATH", os.path.join(ROOT_DIR, "data.yaml")))
@@ -181,12 +182,36 @@ def load_class_names(yaml_path: str) -> list[str]:
 
 
 CLASS_NAMES = load_class_names(DATA_YAML_PATH)
+
+
+def load_detection_model(weights_path: str, yaml_class_names: list[str]):
+    """Load Ultralytics YOLO checkpoint if compatible, otherwise fall back to RF-DETR."""
+    try:
+        from ultralytics import YOLO
+
+        yolo = YOLO(weights_path)
+        names_dict = yolo.names or {}
+        if isinstance(names_dict, dict) and names_dict:
+            resolved_names = [names_dict[i] for i in sorted(names_dict.keys())]
+        elif isinstance(names_dict, list) and names_dict:
+            resolved_names = list(names_dict)
+        else:
+            resolved_names = yaml_class_names
+        return "yolo", yolo, resolved_names
+    except Exception:
+        from rfdetr import RFDETRSmall
+
+        rfdetr_model = RFDETRSmall(
+            pretrain_weights=weights_path, num_classes=len(yaml_class_names)
+        )
+        return "rfdetr", rfdetr_model, yaml_class_names
+
+
+MODEL_TYPE, model, CLASS_NAMES = load_detection_model(WEIGHTS_PATH, CLASS_NAMES)
 CLASS_LOOKUP = {
     name.strip().lower().replace("-", " "): name.strip()
     for name in CLASS_NAMES
 }
-
-model = RFDETRSmall(pretrain_weights=WEIGHTS_PATH, num_classes=len(CLASS_NAMES))
 gc.collect()
 
 predict_lock = threading.Lock()
@@ -443,7 +468,7 @@ def decode_image_from_request() -> tuple[Image.Image, float]:
 def health():
     return jsonify({
         "status": "ok",
-        "model": "RFDETRSmall",
+        "model": "YOLO" if MODEL_TYPE == "yolo" else "RFDETRSmall",
         "numClasses": len(CLASS_NAMES),
         "tts": "gtts",
         "stt": f"faster-whisper-{WHISPER_MODEL_SIZE}",
@@ -457,22 +482,45 @@ def predict():
     except Exception as exc:
         return jsonify({"error": f"Invalid image input: {exc}"}), 400
 
-    with predict_lock, torch.inference_mode():
-        detections = model.predict(image, threshold=threshold)
-
     results = []
-    if detections is not None and len(detections.class_id) > 0:
-        for idx in range(len(detections.class_id)):
-            class_id = int(detections.class_id[idx])
-            confidence = float(detections.confidence[idx])
-            bbox = [round(float(v), 2) for v in detections.xyxy[idx].tolist()]
-            label = CLASS_NAMES[class_id] if 0 <= class_id < len(CLASS_NAMES) else f"class_{class_id}"
-            results.append({
-                "label": label,
-                "confidence": round(confidence, 4),
-                "classId": class_id,
-                "bbox": bbox,
-            })
+    with predict_lock, torch.inference_mode():
+        if MODEL_TYPE == "yolo":
+            preds = model.predict(image, conf=threshold, verbose=False)
+            if preds and len(preds) > 0 and preds[0].boxes is not None:
+                boxes = preds[0].boxes
+                for idx in range(len(boxes)):
+                    class_id = int(boxes.cls[idx].item())
+                    confidence = float(boxes.conf[idx].item())
+                    bbox = [round(float(v), 2) for v in boxes.xyxy[idx].tolist()]
+                    label = (
+                        CLASS_NAMES[class_id]
+                        if 0 <= class_id < len(CLASS_NAMES)
+                        else f"class_{class_id}"
+                    )
+                    results.append({
+                        "label": label,
+                        "confidence": round(confidence, 4),
+                        "classId": class_id,
+                        "bbox": bbox,
+                    })
+        else:
+            detections = model.predict(image, threshold=threshold)
+            if detections is not None and len(detections.class_id) > 0:
+                for idx in range(len(detections.class_id)):
+                    class_id = int(detections.class_id[idx])
+                    confidence = float(detections.confidence[idx])
+                    bbox = [round(float(v), 2) for v in detections.xyxy[idx].tolist()]
+                    label = (
+                        CLASS_NAMES[class_id]
+                        if 0 <= class_id < len(CLASS_NAMES)
+                        else f"class_{class_id}"
+                    )
+                    results.append({
+                        "label": label,
+                        "confidence": round(confidence, 4),
+                        "classId": class_id,
+                        "bbox": bbox,
+                    })
 
     results.sort(key=lambda item: item["confidence"], reverse=True)
 

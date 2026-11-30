@@ -1,4 +1,5 @@
 rfdetr
+ultralytics
 flask
 flask-cors
 pyyaml

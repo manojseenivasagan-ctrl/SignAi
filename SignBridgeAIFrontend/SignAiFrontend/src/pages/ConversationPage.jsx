@@ -317,9 +317,7 @@ export function ConversationPage() {
           );
         }
       } catch (err) {
-        if (!silentNoMatch) {
-          setUnrecognizedNotice(err.message || 'Sign recognition service is unavailable.');
-        }
+        setUnrecognizedNotice(err.message || 'Sign recognition service is unavailable.');
       } finally {
         recognizingRef.current = false;
         if (!silentNoMatch) {

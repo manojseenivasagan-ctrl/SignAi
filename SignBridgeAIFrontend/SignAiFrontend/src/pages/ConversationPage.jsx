@@ -347,11 +347,11 @@ export function ConversationPage() {
       if (cancelled) return;
       await handleRecognizeSign(null, { silentNoMatch: true });
       if (!cancelled) {
-        timerId = setTimeout(runLoop, 800);
+        timerId = setTimeout(runLoop, 150);
       }
     };
 
-    timerId = setTimeout(runLoop, 500);
+    timerId = setTimeout(runLoop, 150);
 
     return () => {
       cancelled = true;

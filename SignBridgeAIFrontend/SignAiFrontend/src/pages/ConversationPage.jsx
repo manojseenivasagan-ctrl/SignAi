@@ -308,7 +308,7 @@ export function ConversationPage() {
 
       try {
         const result = await predictSignFromVideoFrame(videoRef.current);
-        if (result?.recognized && result.label) {
+        if (result?.recognized && result.label && Number(result.confidence ?? 0) > 0.5) {
           setUnrecognizedNotice('');
           applyRecognizedLabel(result.label, result.confidence ?? null);
         } else if (!silentNoMatch) {

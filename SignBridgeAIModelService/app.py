@@ -33,7 +33,7 @@ SIGNS_DIR = os.path.abspath(
         os.path.join(ROOT_DIR, "SignBridgeAIFrontend", "SignAiFrontend", "public", "signs"),
     )
 )
-DEFAULT_THRESHOLD = float(os.environ.get("DETECTION_THRESHOLD", "0.45"))
+DEFAULT_THRESHOLD = float(os.environ.get("DETECTION_THRESHOLD", "0.5"))
 WHISPER_MODEL_SIZE = os.environ.get("WHISPER_MODEL", "tiny")
 
 LANG_CODE_MAP = {

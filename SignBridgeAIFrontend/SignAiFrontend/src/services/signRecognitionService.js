@@ -13,7 +13,7 @@ function getCaptureCanvas(width, height) {
   return sharedCanvas;
 }
 
-export async function predictSignFromVideoFrame(videoElement, threshold = 0.25) {
+export async function predictSignFromVideoFrame(videoElement, threshold = 0.5) {
   if (!videoElement || videoElement.readyState < 2) {
     throw new Error('Camera video stream is not ready yet.');
   }
